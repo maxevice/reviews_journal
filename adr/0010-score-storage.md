@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-23
-- Пов'язане: 0005
+- Пов'язане: [0005](0005-database-sqlite.md)
 
 ## Context and Problem Statement
 

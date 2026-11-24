@@ -1,6 +1,6 @@
 # ER-діаграма
 
-До `spec.md`, розділ 4.
+До [`spec.md`](../spec.md), розділ 4.
 
 ```mermaid
 erDiagram

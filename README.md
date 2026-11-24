@@ -1,5 +1,7 @@
 # Reviews Journal
 
+> **Аудит Завдання 1:** [`docs/audit.md`](docs/audit.md). DEFENSE прикріплено в Classroom.
+
 Журнал рев'ю фільмів, серіалів і ігор для тих, кому бракує глибини Backloggd і Letterboxd. Крім загальної оцінки, автор оцінює й коментує окремі аспекти (сюжет, темп, геймплей тощо). З цього будується профіль смаку — які аспекти найсильніше впливають на його вердикт. Окремо є список тайтлів за аспектом: від найкращих до найгірших.
 
 ## Статус
@@ -23,7 +25,7 @@ npm ci
 npm run hooks:install
 ```
 
-`npm run hooks:install` обов'язковий: він вказує git на папку [`.githooks/`](.githooks/). Без нього перевірки перед комітом і push мовчки не працюють, бо git не переносить hooks при клонуванні, а install-скрипти npm вимкнено (ADR 0007).
+`npm run hooks:install` обов'язковий: він вказує git на папку [`.githooks/`](.githooks/). Без нього перевірки перед комітом і push мовчки не працюють, бо git не переносить hooks при клонуванні, а install-скрипти npm вимкнено ([ADR 0007](adr/0007-tooling.md)).
 
 ## Запуск
 
@@ -31,6 +33,8 @@ npm run hooks:install
 cp .env.example .env   # на Windows: copy .env.example .env
 npm start
 ```
+
+Приклад змінних — [`.env.example`](.env.example).
 
 | Змінна    | Обов'язкова | За замовчуванням | Призначення                                 |
 | --------- | ----------- | ---------------- | ------------------------------------------- |
@@ -42,24 +46,26 @@ npm start
 
 ## Перевірки
 
-Повний перелік і причини — [`standards/checks.md`](standards/checks.md).
+Повний перелік і причини — [`standards/checks.md`](standards/checks.md). Hooks — [`.githooks/`](.githooks/), логіка перевірок — [`scripts/`](scripts/), smoke-тест — [`test/smoke.test.js`](test/smoke.test.js).
 
-| Команда                       | Що робить                                                                  | Hook       |
-| ----------------------------- | -------------------------------------------------------------------------- | ---------- |
-| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті              | pre-commit |
-| `npm run format:check:staged` | Prettier для змінених файлів                                               | pre-commit |
-| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                      | pre-commit |
-| `npm run check:commit-msg`    | conventional commits                                                       | commit-msg |
-| `npm run lint`                | ESLint для всього проєкту                                                  | pre-push   |
-| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                       | pre-push   |
-| `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1 | pre-push   |
-| `npm run build`               | сім модулів мають `index.js`, кожен файл `src/` імпортується без помилок   | pre-push   |
+| Команда                       | Що робить                                                                        | Hook       |
+| ----------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті                    | pre-commit |
+| `npm run format:check:staged` | Prettier для змінених файлів                                                     | pre-commit |
+| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                            | pre-commit |
+| `npm run check:commit-msg`    | conventional commits                                                             | commit-msg |
+| `npm run lint`                | ESLint для всього проєкту                                                        | pre-push   |
+| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                             | pre-push   |
+| `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1       | pre-push   |
+| `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок | pre-push   |
 
 Межі модулів (хто кого може імпортувати) задано в [`eslint.config.js`](eslint.config.js) за [`docs/architecture.md`](docs/architecture.md).
 
 ## Документація
 
 - [`spec.md`](spec.md) — специфікація поточного етапу
-- [`docs/`](docs/) — архітектура, ER-діаграма, що поза обсягом
-- [`adr/`](adr/) — архітектурні рішення
-- [`standards/`](standards/) — формат spec і ADR, Definition of Done, перелік перевірок
+- [`docs/`](docs/) — [архітектура](docs/architecture.md), [ER-діаграма](docs/er.md), [що поза обсягом](docs/scope.md), [аудит](docs/audit.md)
+- [`adr/`](adr/) — архітектурні рішення ([перелік](adr/README.md))
+- [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)
+- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента
+- [`CLAUDE.md`](CLAUDE.md) — інструкції для агента
