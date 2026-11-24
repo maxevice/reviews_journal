@@ -33,6 +33,10 @@ const moduleImport = (name) => `^(\\.\\./)+${escape(name)}(/.*)?$`;
 // Те саме, але в обхід публічного входу.
 const deepImport = (name) => `^(\\.\\./)+${escape(name)}(/(?!index\\.js$).*)?$`;
 
+// Імпорт src/app.js чи src/server.js з файлу модуля: щонайменше два рівні вгору
+// (`../../app.js` з кореня модуля, `../../../app.js` з підпапки).
+const ENTRY_POINT_IMPORT = `^(\\.\\./){2,}(app|server)\\.js$`;
+
 const NODE_GLOBALS = Object.fromEntries(
   [
     "AbortController",
@@ -63,6 +67,13 @@ function rulesForModule(name) {
       message: `Імпортуй \`${m}\` лише через його публічний вхід \`${m}/index.js\` (ADR 0003).`,
     })),
   ];
+
+  // Точки входу (src/app.js, src/server.js) лежать поза модулями; модулі їх не імпортують.
+  patterns.push({
+    regex: ENTRY_POINT_IMPORT,
+    message:
+      "Модуль не імпортує `src/app.js` чи `src/server.js` (docs/architecture.md).",
+  });
 
   const paths = [];
   if (name === "taste") {
@@ -103,9 +114,10 @@ export default [
       "no-unused-vars": "error",
     },
   },
-  // Код поза модулями (точка входу, складання застосунку) теж бере модулі лише через публічний вхід.
+  // src/app.js збирає застосунок: може імпортувати публічний вхід будь-якого модуля
+  // (docs/architecture.md).
   {
-    files: ["src/*.js"],
+    files: ["src/app.js"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -115,6 +127,30 @@ export default [
               regex: `^\\./modules/[^/]+/(?!index\\.js$).+$`,
               message:
                 "Імпортуй модуль лише через його публічний вхід `index.js` (ADR 0003).",
+            },
+            {
+              regex: `^\\./server\\.js$`,
+              message:
+                "`src/app.js` не імпортує точку входу `src/server.js` (docs/architecture.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // src/server.js — точка входу: з коду проєкту імпортує лише src/app.js і публічний вхід
+  // `shared` (docs/architecture.md).
+  {
+    files: ["src/server.js"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: `^\\.(?!/app\\.js$|/modules/shared/index\\.js$)`,
+              message:
+                "`src/server.js` імпортує з проєкту лише `./app.js` і `./modules/shared/index.js` (docs/architecture.md).",
             },
           ],
         },
