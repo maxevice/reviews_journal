@@ -1,0 +1,161 @@
+// Межі модулів — docs/architecture.md, ADR 0003, 0004.
+// Кожен модуль імпортує інші лише через їхній публічний вхід (index.js)
+// і лише в дозволеному напрямі; `shared` доступний усім і не імпортує жоден модуль.
+
+const MODULES = [
+  "users",
+  "catalog",
+  "reviews",
+  "rankings",
+  "taste",
+  "pages",
+  "shared",
+];
+
+// Від кого залежить модуль (крім `shared`, який доступний усім, окрім себе самого).
+const DEPENDS_ON = {
+  users: [],
+  catalog: [],
+  reviews: ["catalog", "users"],
+  rankings: ["reviews"],
+  taste: ["reviews"],
+  pages: ["catalog", "users", "reviews", "rankings", "taste"],
+  shared: [],
+};
+
+// Підключення до БД, яке `taste` не може імпортувати з `shared` (ADR 0004).
+const SHARED_DB_EXPORTS = ["openDatabase"];
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Імпорт модуля `name` з іншого модуля: `../name`, `../../name/...` тощо.
+const moduleImport = (name) => `^(\\.\\./)+${escape(name)}(/.*)?$`;
+// Те саме, але в обхід публічного входу.
+const deepImport = (name) => `^(\\.\\./)+${escape(name)}(/(?!index\\.js$).*)?$`;
+
+// Імпорт src/app.js чи src/server.js з файлу модуля: щонайменше два рівні вгору
+// (`../../app.js` з кореня модуля, `../../../app.js` з підпапки).
+const ENTRY_POINT_IMPORT = `^(\\.\\./){2,}(app|server)\\.js$`;
+
+const NODE_GLOBALS = Object.fromEntries(
+  [
+    "AbortController",
+    "AbortSignal",
+    "Buffer",
+    "URL",
+    "URLSearchParams",
+    "clearTimeout",
+    "console",
+    "fetch",
+    "process",
+    "setTimeout",
+    "structuredClone",
+  ].map((name) => [name, "readonly"]),
+);
+
+function rulesForModule(name) {
+  const allowed = name === "shared" ? [] : [...DEPENDS_ON[name], "shared"];
+  const forbidden = MODULES.filter((m) => m !== name && !allowed.includes(m));
+
+  const patterns = [
+    ...forbidden.map((m) => ({
+      regex: moduleImport(m),
+      message: `Модуль \`${name}\` не може залежати від \`${m}\` (docs/architecture.md).`,
+    })),
+    ...allowed.map((m) => ({
+      regex: deepImport(m),
+      message: `Імпортуй \`${m}\` лише через його публічний вхід \`${m}/index.js\` (ADR 0003).`,
+    })),
+  ];
+
+  // Точки входу (src/app.js, src/server.js) лежать поза модулями; модулі їх не імпортують.
+  patterns.push({
+    regex: ENTRY_POINT_IMPORT,
+    message:
+      "Модуль не імпортує `src/app.js` чи `src/server.js` (docs/architecture.md).",
+  });
+
+  const paths = [];
+  if (name === "taste") {
+    patterns.push({
+      regex: `^(\\.\\./)+shared/index\\.js$`,
+      importNames: SHARED_DB_EXPORTS,
+      message: "`taste` — чиста логіка без доступу до БД (ADR 0004).",
+    });
+    for (const p of ["fastify", "node:sqlite", "node:http", "node:https"]) {
+      paths.push({
+        name: p,
+        message: "`taste` — чиста логіка без HTTP і БД (ADR 0004).",
+      });
+    }
+    patterns.push({
+      regex: "^fastify/",
+      message: "`taste` — чиста логіка без HTTP і БД (ADR 0004).",
+    });
+  }
+
+  return {
+    files: [`src/modules/${name}/**/*.js`],
+    rules: { "no-restricted-imports": ["error", { paths, patterns }] },
+  };
+}
+
+export default [
+  {
+    files: ["**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: NODE_GLOBALS,
+    },
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    rules: {
+      "no-undef": "error",
+      "no-unused-vars": "error",
+    },
+  },
+  // src/app.js збирає застосунок: може імпортувати публічний вхід будь-якого модуля
+  // (docs/architecture.md).
+  {
+    files: ["src/app.js"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: `^\\./modules/[^/]+/(?!index\\.js$).+$`,
+              message:
+                "Імпортуй модуль лише через його публічний вхід `index.js` (ADR 0003).",
+            },
+            {
+              regex: `^\\./server\\.js$`,
+              message:
+                "`src/app.js` не імпортує точку входу `src/server.js` (docs/architecture.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // src/server.js — точка входу: з коду проєкту імпортує лише src/app.js і публічний вхід
+  // `shared` (docs/architecture.md).
+  {
+    files: ["src/server.js"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: `^\\.(?!/app\\.js$|/modules/shared/index\\.js$)`,
+              message:
+                "`src/server.js` імпортує з проєкту лише `./app.js` і `./modules/shared/index.js` (docs/architecture.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  ...MODULES.map(rulesForModule),
+];

@@ -1,0 +1,6 @@
+#!/bin/sh
+# standards/checks.md, № 1–3. Логіка перевірок — у Node-скриптах (scripts/).
+set -e
+npm run --silent check:forbidden
+npm run --silent format:check:staged
+npm run --silent lint:staged

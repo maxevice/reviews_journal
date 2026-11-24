@@ -1,0 +1,7 @@
+#!/bin/sh
+# standards/checks.md, № 5–8: увесь проєкт.
+set -e
+npm run --silent lint
+npm run --silent format:check
+npm run --silent test:smoke
+npm run --silent build

@@ -1,0 +1,4 @@
+#!/bin/sh
+# standards/checks.md, № 4.
+set -e
+npm run --silent check:commit-msg -- "$1"
