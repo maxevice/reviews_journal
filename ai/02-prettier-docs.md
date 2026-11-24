@@ -10,4 +10,4 @@
 дозволяю один раз відформатувати Prettier'ом лише ці .md файли окремим комітом "style: format docs with prettier", зміст не чіпай.
 ```
 
-**Результат:** коміт агента `4e22370` (`style: format docs with prettier`).
+**Результат:** коміт агента [`4e22370`](https://github.com/maxevice/reviews_journal/commit/4e22370) (`style: format docs with prettier`).

@@ -8,4 +8,4 @@
 Наприкінці дай звіт: для кожного критерію прийняття — як перевірено і з яким результатом.
 ```
 
-Вхід, на який посилається промпт: `spec.md`, `docs/`, `adr/`, `standards/`, `CLAUDE.md` (коміти `0a53497`, `5a3e727`, `dccf8a6`).
+Вхід, на який посилається промпт: `spec.md`, `docs/`, `adr/`, `standards/`, `CLAUDE.md` (коміти [`0a53497`](https://github.com/maxevice/reviews_journal/commit/0a53497), [`5a3e727`](https://github.com/maxevice/reviews_journal/commit/5a3e727), [`dccf8a6`](https://github.com/maxevice/reviews_journal/commit/dccf8a6)).

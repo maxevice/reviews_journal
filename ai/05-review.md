@@ -1,6 +1,6 @@
 # 05 — мій рев'ю результату агента
 
-Коміти агента: `4e22370`, `c45af48`, `349b302`, `3ea6cfd`, `d32c720`, `249187f`
+Коміти агента: [`4e22370`](https://github.com/maxevice/reviews_journal/commit/4e22370), [`c45af48`](https://github.com/maxevice/reviews_journal/commit/c45af48), [`349b302`](https://github.com/maxevice/reviews_journal/commit/349b302), [`3ea6cfd`](https://github.com/maxevice/reviews_journal/commit/3ea6cfd), [`d32c720`](https://github.com/maxevice/reviews_journal/commit/d32c720), [`249187f`](https://github.com/maxevice/reviews_journal/commit/249187f)
 Перевіряв сам за критеріями `spec.md`, а не за звітом агента.
 
 ## Що перевірено
@@ -21,12 +21,12 @@
 
 ## Мої зауваження й що з ними зроблено
 
-1. **`src/app.js` і `src/server.js` не описано в `docs/architecture.md`; правил імпорту для них немає, і імпорт `src/app.js` із модуля лінтер не відхиляв.** Виправлено входом: абзац про точку входу — коміт `18b55d6`. Моє повідомлення агенту, дослівно:
+1. **`src/app.js` і `src/server.js` не описано в `docs/architecture.md`; правил імпорту для них немає, і імпорт `src/app.js` із модуля лінтер не відхиляв.** Виправлено входом: абзац про точку входу — коміт [`18b55d6`](https://github.com/maxevice/reviews_journal/commit/18b55d6). Моє повідомлення агенту, дослівно:
 
    ```text
    Додав правила для src/app.js і src/server.js у docs/architecture.md (коміт 18b55d6). Онови перевірку меж в eslint.config.js відповідно, перевір і закоміть.
    ```
 
-   Правила в лінтері — коміт агента `334d633`.
+   Правила в лінтері — коміт агента [`334d633`](https://github.com/maxevice/reviews_journal/commit/334d633).
 
 Рішення щодо обмежень, про які повідомив агент (`npm audit`, перевірка напрямків), — у `ai/06-agent-report.md`.
