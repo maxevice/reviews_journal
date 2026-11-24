@@ -6,6 +6,57 @@
 
 Завдання 1: фундамент і структура. Бізнес-логіки ще немає.
 
+## Вимоги
+
+- Node.js 26 (LTS); точна версія — у [`.node-version`](.node-version), її підхоплюють fnm і nvm-сумісні менеджери.
+- npm ≥ 11.10.0 (потрібен для `min-release-age` у [`.npmrc`](.npmrc)).
+- Git; на Windows — Git for Windows (hooks виконуються його вбудованим `sh`).
+
+Версії перевіряються під час встановлення (`engine-strict`): на невідповідних Node чи npm `npm ci` не виконається.
+
+## Встановлення
+
+```sh
+git clone https://github.com/maxevice/reviews_journal.git
+cd reviews_journal
+npm ci
+npm run hooks:install
+```
+
+`npm run hooks:install` обов'язковий: він вказує git на папку [`.githooks/`](.githooks/). Без нього перевірки перед комітом і push мовчки не працюють, бо git не переносить hooks при клонуванні, а install-скрипти npm вимкнено (ADR 0007).
+
+## Запуск
+
+```sh
+cp .env.example .env   # на Windows: copy .env.example .env
+npm start
+```
+
+| Змінна    | Обов'язкова | За замовчуванням | Призначення                                 |
+| --------- | ----------- | ---------------- | ------------------------------------------- |
+| `DB_PATH` | так         | —                | шлях до файлу SQLite                        |
+| `PORT`    | ні          | `3000`           | порт HTTP-сервера (`0` — будь-який вільний) |
+| `HOST`    | ні          | `127.0.0.1`      | адреса, на якій слухає сервер               |
+
+Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`. Якщо `DB_PATH` не задано, файл БД не відкривається або `SELECT 1` не проходить, застосунок завершується з кодом 1.
+
+## Перевірки
+
+Повний перелік і причини — [`standards/checks.md`](standards/checks.md).
+
+| Команда                       | Що робить                                                                  | Hook       |
+| ----------------------------- | -------------------------------------------------------------------------- | ---------- |
+| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті              | pre-commit |
+| `npm run format:check:staged` | Prettier для змінених файлів                                               | pre-commit |
+| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                      | pre-commit |
+| `npm run check:commit-msg`    | conventional commits                                                       | commit-msg |
+| `npm run lint`                | ESLint для всього проєкту                                                  | pre-push   |
+| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                       | pre-push   |
+| `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1 | pre-push   |
+| `npm run build`               | сім модулів мають `index.js`, кожен файл `src/` імпортується без помилок   | pre-push   |
+
+Межі модулів (хто кого може імпортувати) задано в [`eslint.config.js`](eslint.config.js) за [`docs/architecture.md`](docs/architecture.md).
+
 ## Документація
 
 - [`spec.md`](spec.md) — специфікація поточного етапу
