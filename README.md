@@ -12,4 +12,3 @@
 - [`docs/`](docs/) — архітектура, ER-діаграма, що поза обсягом
 - [`adr/`](adr/) — архітектурні рішення
 - [`standards/`](standards/) — формат spec і ADR, Definition of Done, перелік перевірок
-

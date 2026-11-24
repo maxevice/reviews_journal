@@ -22,30 +22,37 @@ ADR (Architecture Decision Record) фіксує одне рішення: яку 
 ```markdown
 # NNNN. Назва рішення
 
-* Status: Proposed | Accepted | Superseded by NNNN
-* Date: РРРР-ММ-ДД
-* Пов'язане: NNNN
+- Status: Proposed | Accepted | Superseded by NNNN
+- Date: РРРР-ММ-ДД
+- Пов'язане: NNNN
 
 ## Context and Problem Statement
+
 Факти про продукт і обставини. Проблема, сформульована питанням.
 
 ## Decision Drivers
-* критерій
+
+- критерій
 
 ## Considered Options
+
 ### 1. Назва варіанта
-* Плюси:
-* Мінуси:
+
+- Плюси:
+- Мінуси:
 
 ### 2. Назва варіанта
-* Плюси:
-* Мінуси:
+
+- Плюси:
+- Мінуси:
 
 ## Decision Outcome
+
 Обрано варіант N, бо …
 
 ## Consequences
-* Добре:
-* Погано:
-* Нейтрально:
+
+- Добре:
+- Погано:
+- Нейтрально:
 ```
