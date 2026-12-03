@@ -1,13 +1,185 @@
-# ER-діаграма
+# ER-діаграма і схема БД
 
-До [`spec.md`](../spec.md), розділ 4.
+До [`spec.md`](../spec.md)
 
 ```mermaid
 erDiagram
+  USER ||--o{ SESSION : має
   USER ||--o{ REVIEW : пише
-  TITLE ||--o{ REVIEW : має
   TITLE }o--o{ GENRE : має
   TITLE ||--o| REVIEW_TITLE : "копія в reviews"
+  REVIEW_TITLE ||--o{ REVIEW : має
   REVIEW ||--o{ ASPECT_RATING : містить
   ASPECT ||--o{ ASPECT_RATING : оцінюється
+```
+
+У SQL сутності названо таблицями в множині: `ASPECT_RATING` — `review_aspects`, зв'язок `TITLE`–`GENRE` — `title_genres`, решта — за назвою (`USER` — `users`, `REVIEW_TITLE` — `review_titles`).
+
+## Таблиці за модулями
+
+| Модуль  | Таблиці                                                 |
+| ------- | ------------------------------------------------------- |
+| users   | `users`, `sessions`                                     |
+| catalog | `titles`, `genres`, `title_genres`                      |
+| reviews | `review_titles`, `reviews`, `review_aspects`, `aspects` |
+
+SQL до таблиць модуля пише лише репозиторій цього модуля. Іншим модулям потрібні дані надає публічний вхід модуля (ADR 0003), зокрема агрегати для rankings і taste дає reviews.
+
+## Схема
+
+```sql
+-- users
+CREATE TABLE users (
+  id            INTEGER PRIMARY KEY,
+  name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at    TEXT NOT NULL
+);
+
+CREATE TABLE sessions (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+-- catalog
+CREATE TABLE titles (
+  id          INTEGER PRIMARY KEY,
+  source      TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  type        TEXT NOT NULL CHECK (type IN ('film', 'series', 'game')),
+  name        TEXT NOT NULL,
+  year        INTEGER,
+  poster_url  TEXT,
+  description TEXT,
+  created_at  TEXT NOT NULL,
+  UNIQUE (source, external_id)
+);
+
+CREATE TABLE genres (
+  id   INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE title_genres (
+  title_id INTEGER NOT NULL REFERENCES titles(id),
+  genre_id INTEGER NOT NULL REFERENCES genres(id),
+  PRIMARY KEY (title_id, genre_id)
+);
+
+-- reviews
+CREATE TABLE review_titles (               -- незмінна копія тайтлу, ADR 0009
+  title_id   INTEGER PRIMARY KEY REFERENCES titles(id),
+  name       TEXT NOT NULL,
+  year       INTEGER,
+  type       TEXT NOT NULL,
+  poster_url TEXT
+);
+
+CREATE TABLE aspects (                     -- 13 рядків, заповнює міграція
+  key        TEXT PRIMARY KEY,             -- 'plot', 'gameplay', …
+  name       TEXT NOT NULL,                -- назва для показу
+  applies_to TEXT NOT NULL CHECK (applies_to IN ('all', 'screen', 'game'))
+);                                         -- screen = фільм і серіал
+
+CREATE TABLE reviews (
+  id              INTEGER PRIMARY KEY,
+  author_id       INTEGER NOT NULL REFERENCES users(id),
+  author_name     TEXT NOT NULL,             -- копія, ім'я незмінне
+  title_id        INTEGER NOT NULL REFERENCES review_titles(title_id),
+  status          TEXT NOT NULL DEFAULT 'draft'
+                  CHECK (status IN ('draft', 'published')),
+  score           INTEGER CHECK (score BETWEEN 2 AND 20),
+  text            TEXT,
+  rewatch         INTEGER NOT NULL DEFAULT 0 CHECK (rewatch IN (0, 1)),
+  rewatch_comment TEXT,
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL,
+  published_at    TEXT,
+  UNIQUE (author_id, title_id),
+  CHECK (status = 'draft' OR score IS NOT NULL),
+  CHECK (status = 'published' OR rewatch = 0),
+  CHECK (rewatch = 1 OR rewatch_comment IS NULL)
+);
+
+CREATE TABLE review_aspects (
+  review_id INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  aspect    TEXT NOT NULL REFERENCES aspects(key),
+  score     INTEGER CHECK (score BETWEEN 2 AND 20),
+  comment   TEXT,
+  PRIMARY KEY (review_id, aspect)
+);
+```
+
+## Правила поза схемою
+
+- Правила стану рев'ю (`CHECK` у `reviews`) перевіряє і сервіс, і БД.
+- Відповідність аспекту типу тайтлу, ліміти довжини текстів, формат і зарезервовані імена перевіряє лише сервіс.
+- Оцінка 1–10 з кроком 0,5 зберігається як ціле 2–20 (ADR 0010).
+
+## Індекси
+
+Унікальні обмеження вже дають індекси на `token_hash`, `(source, external_id)`, ім'я користувача та `(author_id, title_id)`. Додатково:
+
+```sql
+CREATE INDEX reviews_title_status  ON reviews (title_id, status);         -- сторінка тайтлу
+CREATE INDEX review_aspects_aspect ON review_aspects (aspect, review_id); -- список за аспектом
+```
+
+## Ключові запити
+
+Планова кількість запитів до БД на сценарій. Під час аудиту її звіряють з фактом за рядками логу з одним `bp`.
+
+| Сценарій              | Запити                                                                                                                               | Кількість      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| Перевірка токена      | сесія + користувач за `token_hash`, де `expires_at > now`; додається до кожного сценарію з входом (1. Вихід, 2–6)                    | +1 до сценарію |
+| 1. Реєстрація         | `INSERT users` (UNIQUE → 409)                                                                                                        | 1              |
+| 1. Вхід / вихід       | `SELECT` користувача, `INSERT sessions` / `DELETE sessions`                                                                          | 2 / 1          |
+| 2. Додати тайтл       | транзакція в catalog: `INSERT titles … ON CONFLICT DO NOTHING`, `SELECT id`, жанри                                                   | 2 + жанри      |
+| 3. Чернетка           | тайтл через catalog; транзакція в reviews: `INSERT review_titles … ON CONFLICT DO NOTHING`, `INSERT reviews` (UNIQUE → 409), аспекти | 3–4            |
+| 4. Публікація         | умовний `UPDATE`                                                                                                                     | 1              |
+| 5. Редагування        | транзакція: `UPDATE reviews` + upsert аспектів                                                                                       | 2              |
+| 6. Видалення          | `DELETE reviews`, аспекти каскадом                                                                                                   | 1              |
+| 7. Сторінка тайтлу    | тайтл із жанрами; опубліковані рев'ю тайтлу; їхні аспекти через `IN (…)`                                                             | 3              |
+| 8. Список за аспектом | агрегат + `COUNT` для пагінації                                                                                                      | 2              |
+| 9. Профіль            | користувач; опубліковані рев'ю з `review_titles`; дані для профілю смаку                                                             | 3              |
+
+Кожна транзакція не виходить за межі одного модуля: рев'ю створюється лише для тайтлу, що вже є в каталозі.
+
+### Публікація
+
+Повторна публікація нічого не змінює. Якщо змінено 0 рядків, сервіс одним `SELECT` з'ясовує причину: немає, чуже, вже опубліковане, немає оцінки.
+
+```sql
+UPDATE reviews
+SET status = 'published', published_at = ?, updated_at = ?
+WHERE id = ? AND author_id = ? AND status = 'draft' AND score IS NOT NULL;
+```
+
+### Список за аспектом
+
+```sql
+SELECT rt.title_id, rt.name, rt.year, rt.type, rt.poster_url,
+       AVG(ra.score) AS avg_score, COUNT(*) AS ratings
+FROM review_aspects ra
+JOIN reviews r        ON r.id = ra.review_id AND r.status = 'published'
+JOIN review_titles rt ON rt.title_id = r.title_id
+WHERE ra.aspect = ? AND ra.score IS NOT NULL
+GROUP BY rt.title_id
+ORDER BY avg_score DESC, lower(rt.name), rt.year, rt.title_id
+LIMIT ? OFFSET ?;
+```
+
+### Дані для профілю смаку
+
+Кореляцію рахує модуль taste.
+
+```sql
+SELECT ra.aspect, a.name, r.score AS overall, ra.score AS aspect_score
+FROM reviews r
+JOIN review_aspects ra ON ra.review_id = r.id AND ra.score IS NOT NULL
+JOIN aspects a         ON a.key = ra.aspect
+WHERE r.author_id = ? AND r.status = 'published' AND r.score IS NOT NULL;
 ```
