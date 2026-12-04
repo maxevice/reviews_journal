@@ -107,7 +107,9 @@ describe("users", () => {
         body: { name, password: "secret-pass" },
       });
       assert.equal(res.status, 400);
-      assert.equal(res.body.error, "bad_request");
+      // "me" коротше за 3 символи: його відхиляє вже перевірка формату.
+      const expected = name.length < 3 ? "bad_request" : "name_reserved";
+      assert.equal(res.body.error, expected);
     });
   }
 
@@ -124,8 +126,31 @@ describe("users", () => {
       body: { name: "Bob", password: "secret-pass" },
     });
     assert.equal(res.status, 409);
-    assert.equal(res.body.error, "conflict");
+    assert.equal(res.body.error, "name_taken");
     assert.equal(tableRows(ctx.app, "users").length, before);
+  });
+
+  test("критерій 3: межі пароля — 7 і 129 символів 400, 8 і 128 приймаються", async () => {
+    const register = (name, password) =>
+      api(ctx.app, "POST", "/api/register", { body: { name, password } });
+    const short = await register("pass7", "p".repeat(7));
+    assert.equal(short.status, 400);
+    assert.equal(short.body.error, "bad_request");
+    assert.equal((await register("pass129", "p".repeat(129))).status, 400);
+    assert.equal(
+      tableRows(ctx.app, "users").some((u) => /^pass(7|129)$/.test(u.name)),
+      false,
+      "rejected users are not stored",
+    );
+
+    for (const [name, length] of [
+      ["pass8", 8],
+      ["pass128", 128],
+    ]) {
+      const password = "Ї".repeat(length); // будь-які символи, довжина в символах
+      assert.equal((await register(name, password)).status, 201, name);
+      assert.ok(await login(ctx.app, name, password), `${name} can log in`);
+    }
   });
 
   test("ім'я поза форматом (2 символи, кирилиця, 21 символ) — 400", async () => {

@@ -81,7 +81,7 @@ describe("reviews", () => {
       },
     });
     assert.equal(second.status, 409);
-    assert.equal(second.body.error, "conflict");
+    assert.equal(second.body.error, "review_exists");
     assert.equal(tableRows(ctx.app, "reviews").length, reviewsBefore);
     assert.deepEqual(await myReviews(ctx.app, token), [first]);
   });
@@ -100,7 +100,7 @@ describe("reviews", () => {
     const id = SEED.reviews.bobDarkDraft;
     const res = await publish(ctx.app, token, id);
     assert.equal(res.status, 400);
-    assert.equal(res.body.error, "bad_request");
+    assert.equal(res.body.error, "score_required");
     const review = (await myReviews(ctx.app, token)).find((r) => r.id === id);
     assert.equal(review.status, "draft");
     assert.equal(review.published_at, null);
@@ -197,6 +197,34 @@ describe("reviews", () => {
       },
     });
     assert.equal(res.status, 400);
+    assert.equal(res.body.error, "aspect_not_applicable");
+  });
+
+  test("аспект, якого немає в довіднику, — 404, рев'ю не створюється", async () => {
+    const token = await registerAndLogin(ctx.app, "erin");
+    const res = await api(ctx.app, "POST", "/api/reviews", {
+      token,
+      body: {
+        title_id: SEED.titles.dune,
+        aspects: [{ aspect: "directing", score: 5 }],
+      },
+    });
+    assert.equal(res.status, 404);
+    assert.equal(res.body.error, "not_found");
+    assert.deepEqual(await myReviews(ctx.app, token), []);
+  });
+
+  test("невалідний JSON — 400 у форматі { error, message, bp }", async () => {
+    const token = await registerAndLogin(ctx.app, "frank");
+    const res = await api(ctx.app, "POST", "/api/reviews", {
+      token,
+      headers: { "content-type": "application/json" },
+      body: "{ not json",
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "bad_request");
+    assert.ok(res.body.message);
+    assert.ok(res.body.bp);
   });
 
   for (const [where, body] of [

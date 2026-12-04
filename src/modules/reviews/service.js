@@ -17,10 +17,12 @@ function normalizeAspects(input, titleType) {
   const seen = new Set();
   return input.map(({ aspect, score = null, comment = null }) => {
     const def = ASPECT_BY_KEY.get(aspect);
-    if (!def) throw new ValidationError(`Unknown aspect "${aspect}"`);
+    // docs/errors.md: аспект, якого не існує, — 404.
+    if (!def) throw new NotFoundError(`Aspect "${aspect}" not found`);
     if (!aspectAppliesTo(def, titleType)) {
       throw new ValidationError(
         `Aspect "${aspect}" does not apply to ${titleType}`,
+        "aspect_not_applicable",
       );
     }
     if (seen.has(aspect)) {
@@ -68,7 +70,10 @@ export function createReviewsService({ repo, catalog, clock }) {
         now: clock.now().toISOString(),
       });
       if (id === null) {
-        throw new ConflictError("You already have a review for this title");
+        throw new ConflictError(
+          "You already have a review for this title",
+          "review_exists",
+        );
       }
       return repo.getReview(id);
     },
@@ -88,7 +93,10 @@ export function createReviewsService({ repo, catalog, clock }) {
         throw new ForbiddenError("Only the author can publish this review");
       }
       if (review.status === "published") return review;
-      throw new ValidationError("A review needs an overall score to publish");
+      throw new ValidationError(
+        "A review needs an overall score to publish",
+        "score_required",
+      );
     },
 
     /** Редагування (сценарій 5): часткова зміна, аспекти — upsert. */
@@ -104,10 +112,16 @@ export function createReviewsService({ repo, catalog, clock }) {
           : review.rewatch_comment,
       };
       if (published && next.score === null) {
-        throw new ValidationError("A published review needs an overall score");
+        throw new ValidationError(
+          "A published review needs an overall score",
+          "score_required",
+        );
       }
       if (!published && (next.rewatch || next.rewatch_comment !== null)) {
-        throw new ValidationError("Rewatch is available only after publishing");
+        throw new ValidationError(
+          "Rewatch is available only after publishing",
+          "rewatch_not_allowed",
+        );
       }
       if (!next.rewatch) {
         if (has(patch, "rewatch_comment") && patch.rewatch_comment !== null) {

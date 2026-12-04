@@ -31,6 +31,9 @@ export const RESERVED_NAMES = [
 ];
 
 export const NAME_PATTERN = "^[A-Za-z0-9]{3,20}$";
+// spec, розділ 4: пароль 8–128 символів, будь-які; токен живе 7 днів без продовження.
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const KEY_LENGTH = 64;
@@ -57,7 +60,10 @@ export function createUsersService({ repo, clock }) {
   return {
     async register({ name, password }) {
       if (RESERVED_NAMES.includes(name.toLowerCase())) {
-        throw new ValidationError(`Name "${name}" is reserved`);
+        throw new ValidationError(
+          `Name "${name}" is reserved`,
+          "name_reserved",
+        );
       }
       const passwordHash = await hashPassword(password);
       const user = await repo.insertUser({
@@ -65,7 +71,12 @@ export function createUsersService({ repo, clock }) {
         passwordHash,
         createdAt: clock.now().toISOString(),
       });
-      if (!user) throw new ConflictError(`Name "${name}" is already taken`);
+      if (!user) {
+        throw new ConflictError(
+          `Name "${name}" is already taken`,
+          "name_taken",
+        );
+      }
       return user;
     },
 

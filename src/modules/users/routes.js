@@ -1,6 +1,10 @@
 // Маршрути `users` (docs/api.md, сценарій 1) і перевірка токена для інших модулів.
 import { ctx, UnauthorizedError } from "../shared/index.js";
-import { NAME_PATTERN } from "./service.js";
+import {
+  NAME_PATTERN,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "./service.js";
 
 const credentials = {
   type: "object",
@@ -8,7 +12,11 @@ const credentials = {
   additionalProperties: false,
   properties: {
     name: { type: "string", pattern: NAME_PATTERN },
-    password: { type: "string", minLength: 1, maxLength: 256 },
+    password: {
+      type: "string",
+      minLength: PASSWORD_MIN_LENGTH,
+      maxLength: PASSWORD_MAX_LENGTH,
+    },
   },
 };
 
@@ -48,6 +56,8 @@ export function usersRoutes({ service, authenticate }) {
             properties: {
               ...credentials.properties,
               name: { type: "string", maxLength: 20 },
+              // Мінімум на вході не перевіряється: неправильний пароль — 401, а не 400.
+              password: { type: "string", maxLength: PASSWORD_MAX_LENGTH },
             },
           },
         },

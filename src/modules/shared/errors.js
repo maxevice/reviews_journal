@@ -1,5 +1,6 @@
 // Помилки застосунку й один глобальний обробник (spec, розділ 5; Т2).
 // Маршрути й сервіси лише кидають помилки; HTTP-відповідь формує тільки `errorHandler`.
+// `code` — машинний код для клієнта (docs/errors.md); за замовчуванням — загальний для статусу.
 
 export class AppError extends Error {
   constructor(status, code, message) {
@@ -11,8 +12,8 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message) {
-    super(400, "bad_request", message);
+  constructor(message, code = "bad_request") {
+    super(400, code, message);
   }
 }
 
@@ -29,14 +30,14 @@ export class ForbiddenError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = "Not found") {
-    super(404, "not_found", message);
+  constructor(message = "Not found", code = "not_found") {
+    super(404, code, message);
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message) {
-    super(409, "conflict", message);
+  constructor(message, code = "conflict") {
+    super(409, code, message);
   }
 }
 

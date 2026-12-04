@@ -31,7 +31,10 @@ export function createCatalogService({ repo, source, clock }) {
      */
     async importTitle({ source: sourceName, external_id: externalId }) {
       if (sourceName !== source.name) {
-        throw new ValidationError(`Unknown source "${sourceName}"`);
+        throw new ValidationError(
+          `Unknown source "${sourceName}"`,
+          "unknown_source",
+        );
       }
       const existing = await repo.findTitleBySource(sourceName, externalId);
       if (existing) return { title: existing, created: false };
