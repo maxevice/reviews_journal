@@ -27,7 +27,6 @@ export const RESERVED_NAMES = [
   "reviews",
   "rankings",
   "settings",
-  "me",
 ];
 
 export const NAME_PATTERN = "^[A-Za-z0-9]{3,20}$";

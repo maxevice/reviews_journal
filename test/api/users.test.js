@@ -107,15 +107,33 @@ describe("users", () => {
     assert.equal(responses[0].error, "unauthorized");
   });
 
-  for (const name of RESERVED_NAMES) {
-    test(`критерій 3: зарезервоване ім'я "${name}" — 400`, async () => {
+  // spec, розділ 4: список зарезервованих імен.
+  const SPEC_RESERVED = [
+    "login",
+    "logout",
+    "register",
+    "api",
+    "admin",
+    "version",
+    "health",
+    "titles",
+    "users",
+    "reviews",
+    "rankings",
+    "settings",
+  ];
+
+  test("критерій 3: список зарезервованих імен у коді збігається зі spec", () => {
+    assert.deepEqual([...RESERVED_NAMES].sort(), [...SPEC_RESERVED].sort());
+  });
+
+  for (const name of SPEC_RESERVED) {
+    test(`критерій 3: зарезервоване ім'я "${name}" — 400 name_reserved`, async () => {
       const res = await api(ctx.app, "POST", "/api/register", {
         body: { name, password: "secret-pass" },
       });
       assert.equal(res.status, 400);
-      // "me" коротше за 3 символи: його відхиляє вже перевірка формату.
-      const expected = name.length < 3 ? "bad_request" : "name_reserved";
-      assert.equal(res.body.error, expected);
+      assert.equal(res.body.error, "name_reserved");
     });
   }
 
