@@ -129,9 +129,6 @@ export function buildApp({
   app.addHook("onRequest", (request, reply, done) =>
     runInRequestContext(request, done),
   );
-  app.addHook("preValidation", (request, reply, done) =>
-    runInRequestContext(request, done),
-  );
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler(notFoundHandler);
 

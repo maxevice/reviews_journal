@@ -14,20 +14,13 @@ export function ctx() {
   return store;
 }
 
-const requestStores = new WeakMap();
-
 /**
- * Запускає `fn` у контексті HTTP-запиту з `bp` = id запиту Fastify.
- * Викликається в `onRequest` і повторно в `preValidation`: розбір тіла запиту
- * продовжується в асинхронному контексті сокета, тож контекст відновлюється тим самим об'єктом.
+ * Запускає `fn` у контексті HTTP-запиту з `bp` = id запиту Fastify; викликається в `onRequest`.
+ * Під час розбору тіла Fastify зберігає контекст сам (AsyncResource у lib/content-type-parser.js),
+ * тож окремий хук для запитів з тілом не потрібен (ADR 0012).
  */
 export function runInRequestContext(request, fn) {
-  let store = requestStores.get(request);
-  if (!store) {
-    store = { bp: request.id, log: request.log, user: null };
-    requestStores.set(request, store);
-  }
-  return als.run(store, fn);
+  return als.run({ bp: request.id, log: request.log, user: null }, fn);
 }
 
 /** Запускає процес поза HTTP (старт, початкові дані) зі своїм `bp`, напр. `startup-<uuid>`. */

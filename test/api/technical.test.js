@@ -106,9 +106,9 @@ describe("technical", () => {
   });
 
   test("Т1: на справжньому сервері запит з тілом зберігає bp у рядках БД", async () => {
-    // ADR 0012: перевірка на справжньому сервері, бо fastify.inject не проходить через сокет.
-    // Fastify 5.12 сам зберігає контекст під час розбору тіла (AsyncResource у content-type-parser),
-    // тож тест проходить і без хука preValidation; він ловить регресію, а не доводить потребу в хуку.
+    // ADR 0012: контекст задається лише в onRequest, а під час розбору тіла його зберігає Fastify.
+    // fastify.inject не відтворює справжнє з'єднання, тому перевірка — на справжньому сервері;
+    // тест ловить регресію при оновленні Fastify.
     const token = await login(ctx.app, "carol");
     const address = await ctx.app.listen({ port: 0, host: "127.0.0.1" });
     ctx.logs.length = 0;
