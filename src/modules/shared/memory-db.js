@@ -21,8 +21,6 @@ export function createMemoryDb() {
   let tables = new Map();
   let sequences = new Map();
   let inTransaction = false;
-  let failWhen = null;
-  let queries = 0;
 
   const access = {
     /** Таблиця як Map(id → рядок); створюється за першого звернення. */
@@ -45,9 +43,7 @@ export function createMemoryDb() {
   function exec(sql, fn) {
     const log = ctx().log;
     const started = performance.now();
-    queries += 1;
     try {
-      if (failWhen?.(sql)) throw new Error(`Injected failure: ${sql}`);
       const result = structuredClone(fn(access));
       const ms = Math.round((performance.now() - started) * 1000) / 1000;
       log.debug({ db: sql, ...summarize(result), ms }, "db query");
@@ -83,19 +79,7 @@ export function createMemoryDb() {
     }
   }
 
-  return {
-    exec,
-    transaction,
-    // Нижче — лише для тестів: імітація збою (Т4), лічильник запитів (Т6), читання таблиць.
-    failOn(predicate) {
-      failWhen = predicate;
-    },
-    get queryCount() {
-      return queries;
-    },
-    rows(table) {
-      return structuredClone([...(tables.get(table)?.values() ?? [])]);
-    },
-    close() {},
-  };
+  // Методів лише для тестів (імітація збою, лічильник, читання таблиць) тут немає:
+  // їх дає тестова обгортка в test/ (docs/architecture.md).
+  return { exec, transaction, close() {} };
 }

@@ -58,6 +58,11 @@ const DUMMY_HASH = await hashPassword("dummy-password");
 
 export function createUsersService({ repo, clock }) {
   return {
+    /** Кількість користувачів (перевірка порожньої БД перед початковими даними). */
+    async count() {
+      return repo.countUsers();
+    },
+
     async register({ name, password }) {
       if (RESERVED_NAMES.includes(name.toLowerCase())) {
         throw new ValidationError(

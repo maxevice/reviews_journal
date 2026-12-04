@@ -20,6 +20,13 @@ function findBySource(t, source, externalId) {
 
 export function createCatalogMemoryRepository(db) {
   return {
+    /** SELECT COUNT(*) FROM titles. */
+    countTitles() {
+      return db.exec("SELECT COUNT(*) FROM titles", (t) => ({
+        count: t.get("titles").size,
+      })).count;
+    },
+
     /** Тайтл із жанрами за парою «джерело + зовнішній id» або `null`. */
     findTitleBySource(source, externalId) {
       return db.exec(

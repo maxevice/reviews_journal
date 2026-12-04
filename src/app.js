@@ -37,13 +37,12 @@ import {
 /**
  * Єдина точка вибору реалізації репозиторіїв (ADR 0012).
  * Етап A — "memory"; етап B додає сюди "sqlite", маршрути й сервіси не змінюються.
- * `storage` — сховище, через яке йдуть усі операції (логування з `bp`, транзакції).
+ * `storage` — обгортка сховища, через яку йдуть усі операції (логування з `bp`, транзакції);
+ * тести підставляють свою обгортку з методами лише для тестів (docs/architecture.md).
  */
-function createRepositories(kind) {
+function createRepositories(kind, storage) {
   if (kind === "memory") {
-    const storage = createMemoryDb();
     return {
-      storage,
       users: createUsersMemoryRepository(storage),
       catalog: createCatalogMemoryRepository(storage),
       reviews: createReviewsMemoryRepository(storage),
@@ -52,8 +51,15 @@ function createRepositories(kind) {
   throw new Error(`Unknown repositories implementation "${kind}"`);
 }
 
-/** Початкові дані через сервіси, тож однакові для будь-якої реалізації репозиторіїв. */
+/**
+ * Початкові дані через сервіси, тож однакові для будь-якої реалізації репозиторіїв.
+ * Лише в порожню БД (docs/architecture.md): інакше нічого не робить.
+ */
 async function loadSeed({ users, catalog, reviews }) {
+  if ((await users.count()) > 0 || (await catalog.count()) > 0) {
+    ctx().log.info("seed skipped: database is not empty");
+    return;
+  }
   const authors = new Map();
   for (const u of SEED_USERS) authors.set(u.name, await users.register(u));
   const titleIds = new Map();
@@ -71,25 +77,29 @@ async function loadSeed({ users, catalog, reviews }) {
     if (r.patch) await reviews.update(review.id, r.patch);
   }
   ctx().user = null;
+  ctx().log.info("seed loaded");
 }
 
 /**
  * Складає застосунок без запуску сервера.
  * @param {object} options
  * @param {import('node:sqlite').DatabaseSync} [options.db] БД; на етапі A лише закривається разом із застосунком
+ * @param {{ exec: Function, transaction: Function, close: Function }} [options.storage]
+ *   обгортка сховища для репозиторіїв; за замовчуванням — нове сховище в пам'яті
  * @param {boolean | object} [options.logger]
  * @param {"memory"} [options.repositories] реалізація репозиторіїв
  * @param {object} [options.source] адаптер зовнішнього джерела (ADR 0011)
  * @param {{ now(): Date }} [options.clock]
- * @param {boolean} [options.seed] завантажити початкові дані
+ * @param {boolean} [options.seed] завантажити початкові дані (лише явно й лише в порожню БД)
  */
 export function buildApp({
   db,
+  storage = createMemoryDb(),
   logger = true,
   repositories = "memory",
   source = createFakeSource(),
   clock = systemClock,
-  seed = true,
+  seed = false,
 } = {}) {
   const app = Fastify({
     logger,
@@ -100,7 +110,7 @@ export function buildApp({
     ajv: { customOptions: { removeAdditional: false } },
   });
 
-  const repos = createRepositories(repositories);
+  const repos = createRepositories(repositories, storage);
 
   const users = createUsersService({ repo: repos.users, clock });
   const catalog = createCatalogService({ repo: repos.catalog, source, clock });
@@ -115,8 +125,6 @@ export function buildApp({
     taste,
   });
   const authenticate = createAuthenticate(users);
-
-  app.decorate("storage", repos.storage);
 
   app.addHook("onRequest", (request, reply, done) =>
     runInRequestContext(request, done),
@@ -141,7 +149,7 @@ export function buildApp({
   });
 
   app.addHook("onClose", async () => {
-    repos.storage.close();
+    storage.close();
     db?.close();
   });
 

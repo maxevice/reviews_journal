@@ -129,7 +129,7 @@ describe("technical", () => {
   });
 
   test("Т2: неочікувана помилка — 500 { error, message, bp } без стеку й деталей", async () => {
-    ctx.app.storage.failOn((sql) => sql.startsWith("SELECT titles"));
+    ctx.storage.failOn((sql) => sql.startsWith("SELECT titles"));
     ctx.logs.length = 0;
     const res = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
     assert.equal(res.status, 500);
@@ -152,7 +152,7 @@ describe("technical", () => {
     const before = snapshot();
 
     // Падає третя операція транзакції: рев'ю й копія тайтлу вже записані.
-    ctx.app.storage.failOn((sql) => sql.startsWith("INSERT INTO review_aspects"));
+    ctx.storage.failOn((sql) => sql.startsWith("INSERT INTO review_aspects"));
     const body = {
       title_id: title.id,
       score: 9,
@@ -162,7 +162,7 @@ describe("technical", () => {
     assert.equal(failed.status, 500);
     assert.deepEqual(snapshot(), before);
 
-    ctx.app.storage.failOn(null);
+    ctx.storage.failOn(null);
     const retry = await api(ctx.app, "POST", "/api/reviews", { token, body });
     assert.equal(retry.status, 201, "no leftover review blocks a retry");
   });
@@ -172,7 +172,7 @@ describe("technical", () => {
     const before = tableRows(ctx.app, "reviews");
     const aspectsBefore = tableRows(ctx.app, "review_aspects");
 
-    ctx.app.storage.failOn((sql) => sql.startsWith("INSERT INTO review_aspects"));
+    ctx.storage.failOn((sql) => sql.startsWith("INSERT INTO review_aspects"));
     const res = await api(
       ctx.app,
       "PATCH",
@@ -199,10 +199,10 @@ describe("technical", () => {
         "рахує власні операції, а не SQL-запити, тож результат нічого не доводить.",
     },
     async () => {
-      const before = ctx.app.storage.queryCount;
+      const before = ctx.storage.queryCount;
       const res = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
       assert.equal(res.status, 200);
-      assert.ok(ctx.app.storage.queryCount - before <= 3);
+      assert.ok(ctx.storage.queryCount - before <= 3);
     },
   );
 });

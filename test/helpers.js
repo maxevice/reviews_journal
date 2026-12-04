@@ -1,12 +1,68 @@
 // Спільне для тестів API (spec, розділ 6). Тести ті самі для етапів A і B (Т3).
 import { buildApp } from "../src/app.js";
 import { createFakeSource } from "../src/modules/catalog/index.js";
+import {
+  createMemoryDb,
+  runInProcessContext,
+} from "../src/modules/shared/index.js";
 
 /**
  * Єдина точка вибору реалізації репозиторіїв для тестів:
  * `REPOSITORIES=memory` (етап A, за замовчуванням) або `sqlite` (етап B).
  */
 export const REPOSITORIES = process.env.REPOSITORIES ?? "memory";
+
+/** Робоча обгортка сховища для обраної реалізації. */
+function createStorage(kind) {
+  if (kind === "memory") return createMemoryDb();
+  throw new Error(`Unknown repositories implementation "${kind}"`);
+}
+
+const silentLogger = {
+  child: () => silentLogger,
+  debug() {},
+  info() {},
+  warn() {},
+  error() {},
+};
+
+/**
+ * Тестова обгортка сховища (docs/architecture.md): робоча обгортка не має методів лише для тестів.
+ * Додає імітацію збою (Т4), лічильник запитів (Т6) і читання таблиць (критерії 1, 4, 10).
+ */
+export function createTestStorage(inner) {
+  let failWhen = null;
+  let queries = 0;
+  return {
+    exec(sql, fn) {
+      queries += 1;
+      if (failWhen?.(sql)) {
+        // Збій усередині робочої обгортки: він логується з bp і відкочує транзакцію.
+        return inner.exec(sql, () => {
+          throw new Error(`Injected failure: ${sql}`);
+        });
+      }
+      return inner.exec(sql, fn);
+    },
+    transaction: (fn) => inner.transaction(fn),
+    close: () => inner.close(),
+    /** Імітація збою: операції, для яких `predicate(sql)` істинний, падають. */
+    failOn(predicate) {
+      failWhen = predicate;
+    },
+    get queryCount() {
+      return queries;
+    },
+    /** Усі рядки таблиці; не рахується як запит і не логується. */
+    rows(table) {
+      return runInProcessContext("test", silentLogger, () =>
+        inner.exec(`SELECT * FROM ${table}`, (t) => [...t.get(table).values()]),
+      );
+    },
+  };
+}
+
+const storageByApp = new WeakMap();
 
 export const START = "2026-01-01T00:00:00.000Z";
 
@@ -22,15 +78,18 @@ export function createTestClock(start = START) {
 }
 
 /**
- * Застосунок для одного тесту. `logs` — розібрані рядки логу (Т1).
+ * Застосунок для одного тесту. `logs` — розібрані рядки логу (Т1);
+ * `storage` — тестова обгортка сховища.
  * Початкові дані (seed) — як у src/*\/seed.js, з часом START.
  */
 export async function makeApp({ seed = true, logLevel = "silent" } = {}) {
   const source = createFakeSource();
   const clock = createTestClock();
   const logs = [];
+  const storage = createTestStorage(createStorage(REPOSITORIES));
   const app = buildApp({
     repositories: REPOSITORIES,
+    storage,
     source,
     clock,
     seed,
@@ -39,8 +98,9 @@ export async function makeApp({ seed = true, logLevel = "silent" } = {}) {
       stream: { write: (line) => logs.push(JSON.parse(line)) },
     },
   });
+  storageByApp.set(app, storage);
   await app.ready();
-  return { app, source, clock, logs };
+  return { app, source, clock, logs, storage };
 }
 
 /** HTTP-запит через `fastify.inject`; `{ status, body, headers }`. */
@@ -129,5 +189,5 @@ export async function myReviews(app, token) {
 
 /** Рядки таблиці сховища — для перевірок, які spec робить «запитом до БД». */
 export function tableRows(app, table) {
-  return app.storage.rows(table);
+  return storageByApp.get(app).rows(table);
 }

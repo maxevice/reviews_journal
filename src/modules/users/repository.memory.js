@@ -5,6 +5,13 @@ const sameName = (a, b) => a.toLowerCase() === b.toLowerCase(); // COLLATE NOCAS
 
 export function createUsersMemoryRepository(db) {
   return {
+    /** SELECT COUNT(*) FROM users. */
+    countUsers() {
+      return db.exec("SELECT COUNT(*) FROM users", (t) => ({
+        count: t.get("users").size,
+      })).count;
+    },
+
     /** INSERT users; `null`, якщо ім'я вже зайняте (UNIQUE NOCASE). */
     insertUser({ name, passwordHash, createdAt }) {
       return db.exec("INSERT INTO users", (t) => {

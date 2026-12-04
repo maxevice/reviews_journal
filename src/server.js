@@ -6,7 +6,7 @@ import { loadConfig, openDatabase } from "./modules/shared/index.js";
 try {
   const config = loadConfig();
   const db = openDatabase(config.dbPath);
-  const app = buildApp({ db });
+  const app = buildApp({ db, seed: config.seed });
   await app.listen({ port: config.port, host: config.host });
 } catch (err) {
   console.error(`Startup failed: ${err.message}`);

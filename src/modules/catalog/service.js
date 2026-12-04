@@ -60,6 +60,11 @@ export function createCatalogService({
 }) {
   const policy = { timeoutMs: sourceTimeoutMs, retries: sourceRetries };
   return {
+    /** Кількість тайтлів у каталозі (перевірка порожньої БД перед початковими даними). */
+    async count() {
+      return repo.countTitles();
+    },
+
     async search(q, type) {
       return callSource(() => source.search(q, type), policy);
     },
