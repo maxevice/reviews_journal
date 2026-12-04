@@ -78,8 +78,16 @@ CREATE TABLE review_titles (               -- незмінна копія тай
   poster_url TEXT
 );
 
-CREATE TABLE aspects (                     -- 13 рядків, заповнює міграція (спільні: Сюжет, Персонажі, Візуальна складова ,Звук і музика, Атмосфера, Темп; унікальні для фільмів та серіалів: Акторська гра, Діалоги, Кінцівка; унікальні для ігор: Геймплей, Складність і баланс, Світ і дизайн рівнів, Технічний стан (оптимізація, баги))
-  key        TEXT PRIMARY KEY,             -- 'plot', 'gameplay', …
+
+-- Довідник аспектів: 13 рядків, заповнює міграція. Ключ іде в адресу /api/rankings/<ключ>
+-- і змінюється лише міграцією.
+--   all:    plot — Сюжет; characters — Персонажі; visuals — Візуальна складова;
+--           sound — Звук і музика; atmosphere — Атмосфера; pacing — Темп
+--   screen: acting — Акторська гра; dialogue — Діалоги; ending — Кінцівка
+--   game:   gameplay — Геймплей; difficulty — Складність і баланс;
+--           world_design — Світ і дизайн рівнів; technical — Технічний стан (оптимізація, баги)
+CREATE TABLE aspects (
+  key        TEXT PRIMARY KEY,             -- перелік вище
   name       TEXT NOT NULL,                -- назва для показу
   applies_to TEXT NOT NULL CHECK (applies_to IN ('all', 'screen', 'game'))
 );                                         -- screen = фільм і серіал
