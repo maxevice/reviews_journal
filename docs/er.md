@@ -78,7 +78,7 @@ CREATE TABLE review_titles (               -- незмінна копія тай
   poster_url TEXT
 );
 
-CREATE TABLE aspects (                     -- 13 рядків, заповнює міграція
+CREATE TABLE aspects (                     -- 13 рядків, заповнює міграція (спільні: Сюжет, Персонажі, Візуальна складова ,Звук і музика, Атмосфера, Темп; унікальні для фільмів та серіалів: Акторська гра, Діалоги, Кінцівка; унікальні для ігор: Геймплей, Складність і баланс, Світ і дизайн рівнів, Технічний стан (оптимізація, баги))
   key        TEXT PRIMARY KEY,             -- 'plot', 'gameplay', …
   name       TEXT NOT NULL,                -- назва для показу
   applies_to TEXT NOT NULL CHECK (applies_to IN ('all', 'screen', 'game'))
