@@ -144,6 +144,32 @@ describe("technical", () => {
     assert.equal(logged.bp, res.body.bp);
   });
 
+  test("Т2: невідомий параметр у рядку запиту — 400 bad_request у форматі { error, message, bp }", async () => {
+    const token = await login(ctx.app, "alice");
+    const review = SEED.reviews.aliceDune;
+    const before = tableRows(ctx.app, "reviews");
+    for (const [method, url, body] of [
+      ["GET", `/api/titles/${SEED.titles.dune}?x=1`],
+      ["GET", "/api/users/alice?x=1"],
+      ["GET", "/api/rankings/plot?x=1"],
+      ["GET", "/api/catalog/search?q=dune&x=1"],
+      ["GET", "/api/me/reviews?x=1"],
+      ["POST", "/api/reviews?x=1", { title_id: SEED.titles.dark }],
+      ["PATCH", `/api/reviews/${review}?x=1`, { text: "changed" }],
+      ["POST", `/api/reviews/${review}/publish?x=1`],
+      ["DELETE", `/api/reviews/${review}?x=1`],
+      ["POST", "/api/login?x=1", { name: "alice", password: "alice-password" }],
+    ]) {
+      const res = await api(ctx.app, method, url, { token, body });
+      assert.equal(res.status, 400, `${method} ${url}`);
+      assert.equal(res.body.error, "bad_request");
+      assert.ok(res.body.message && res.body.bp);
+    }
+    assert.deepEqual(tableRows(ctx.app, "reviews"), before, "nothing changed");
+    const ok = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
+    assert.equal(ok.status, 200, "without unknown parameters it works");
+  });
+
   test("Т4: збій посередині створення рев'ю — часткових змін немає", async () => {
     const token = await login(ctx.app, "carol");
     const title = await importTitle(ctx.app, token, "game-outer-wilds-2019");

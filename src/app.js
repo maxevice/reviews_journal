@@ -126,6 +126,15 @@ export function buildApp({
   });
   const authenticate = createAuthenticate(users);
 
+  // docs/api.md: невідоме поле в рядку запиту — 400. Маршрут без власної схеми
+  // рядка запиту не приймає жодного параметра. Хук стоїть до реєстрації маршрутів.
+  app.addHook("onRoute", (route) => {
+    route.schema ??= {};
+    route.schema.querystring ??= {
+      type: "object",
+      additionalProperties: false,
+    };
+  });
   app.addHook("onRequest", (request, reply, done) =>
     runInRequestContext(request, done),
   );
