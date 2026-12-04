@@ -19,6 +19,7 @@ import {
   ctx,
   errorHandler,
   genRequestId,
+  createRequestLogger,
   notFoundHandler,
   runInProcessContext,
   runInRequestContext,
@@ -93,6 +94,7 @@ export function buildApp({
   const app = Fastify({
     logger,
     genReqId: genRequestId,
+    childLoggerFactory: createRequestLogger,
     logController: new LogController({ requestIdLogLabel: "bp" }),
     // Невідомі поля відхиляються з 400, а не відкидаються мовчки.
     ajv: { customOptions: { removeAdditional: false } },

@@ -8,6 +8,7 @@ export {
   runInRequestContext,
   runInProcessContext,
   genRequestId,
+  createRequestLogger,
 } from "./context.js";
 export {
   AppError,

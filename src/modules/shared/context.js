@@ -36,12 +36,25 @@ export function runInProcessContext(kind, logger, fn) {
   return als.run({ bp, log: logger.child({ bp }), user: null }, fn);
 }
 
-const REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
+/**
+ * `genReqId` для Fastify: `bp` завжди генерує сервер (ADR 0012).
+ * Вхідний `X-Request-Id` не стає `bp`, інакше різні запити могли б мати однаковий `bp`.
+ */
+export function genRequestId() {
+  return randomUUID();
+}
 
-/** `genReqId` для Fastify: вхідний `X-Request-Id`, якщо він безпечний, інакше UUID. */
-export function genRequestId(req) {
-  const incoming = req.headers["x-request-id"];
-  return typeof incoming === "string" && REQUEST_ID.test(incoming)
-    ? incoming
-    : randomUUID();
+const CLIENT_REQUEST_ID_MAX = 128;
+
+/**
+ * `childLoggerFactory` для Fastify: логер запиту з `bp` і, якщо клієнт його надіслав,
+ * окремим полем `client_request_id` — вхідним `X-Request-Id`, обрізаним до 128 символів.
+ */
+export function createRequestLogger(logger, bindings, opts, rawReq) {
+  const incoming = rawReq.headers["x-request-id"];
+  const extra =
+    typeof incoming === "string" && incoming !== ""
+      ? { client_request_id: incoming.slice(0, CLIENT_REQUEST_ID_MAX) }
+      : {};
+  return logger.child({ ...bindings, ...extra }, opts);
 }
