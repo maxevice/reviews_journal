@@ -75,17 +75,21 @@ describe("catalog", () => {
     assert.equal(tableRows(ctx.app, "titles").length, before + 1);
   });
 
-  test("тайтла немає в джерелі — 404; невідоме джерело — 400", async () => {
+  test("тайтла немає в джерелі — 400 bad_request; невідоме джерело — 400 unknown_source", async () => {
+    const before = tableRows(ctx.app, "titles").length;
     const missing = await api(ctx.app, "POST", "/api/titles/import", {
       token,
       body: importBody("film-does-not-exist"),
     });
-    assert.equal(missing.status, 404);
+    assert.equal(missing.status, 400);
+    assert.equal(missing.body.error, "bad_request");
     const unknown = await api(ctx.app, "POST", "/api/titles/import", {
       token,
       body: { source: "elsewhere", external_id: "film-dune-2021" },
     });
     assert.equal(unknown.status, 400);
+    assert.equal(unknown.body.error, "unknown_source");
+    assert.equal(tableRows(ctx.app, "titles").length, before);
   });
 
   test("Т5: джерело недоступне — 503, нових тайтлів немає, каталог читається", async () => {

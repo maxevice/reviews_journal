@@ -86,13 +86,16 @@ describe("reviews", () => {
     assert.deepEqual(await myReviews(ctx.app, token), [first]);
   });
 
-  test("рев'ю на тайтл, якого немає в каталозі, — 404", async () => {
+  test("рев'ю на тайтл, якого немає в каталозі, — 400 bad_request, рев'ю не створюється", async () => {
     const token = await login(ctx.app, "alice");
+    const before = tableRows(ctx.app, "reviews").length;
     const res = await api(ctx.app, "POST", "/api/reviews", {
       token,
       body: { title_id: 999 },
     });
-    assert.equal(res.status, 404);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "bad_request");
+    assert.equal(tableRows(ctx.app, "reviews").length, before);
   });
 
   test("критерій 7: публікація без загальної оцінки — 400, лишається чернеткою", async () => {
@@ -200,7 +203,7 @@ describe("reviews", () => {
     assert.equal(res.body.error, "aspect_not_applicable");
   });
 
-  test("аспект, якого немає в довіднику, — 404, рев'ю не створюється", async () => {
+  test("аспект, якого немає в довіднику, — 400 bad_request, рев'ю не створюється", async () => {
     const token = await registerAndLogin(ctx.app, "erin");
     const res = await api(ctx.app, "POST", "/api/reviews", {
       token,
@@ -209,9 +212,27 @@ describe("reviews", () => {
         aspects: [{ aspect: "directing", score: 5 }],
       },
     });
-    assert.equal(res.status, 404);
-    assert.equal(res.body.error, "not_found");
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "bad_request");
     assert.deepEqual(await myReviews(ctx.app, token), []);
+  });
+
+  test("PATCH з аспектом, якого немає в довіднику, — 400 bad_request, рев'ю не змінюється", async () => {
+    const token = await login(ctx.app, "alice");
+    const url = `/api/reviews/${SEED.reviews.aliceDune}`;
+    const before = (await myReviews(ctx.app, token)).find(
+      (r) => r.id === SEED.reviews.aliceDune,
+    );
+    const res = await api(ctx.app, "PATCH", url, {
+      token,
+      body: { text: "changed", aspects: [{ aspect: "directing", score: 5 }] },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "bad_request");
+    const after = (await myReviews(ctx.app, token)).find(
+      (r) => r.id === SEED.reviews.aliceDune,
+    );
+    assert.deepEqual(after, before);
   });
 
   test("невалідний JSON — 400 у форматі { error, message, bp }", async () => {

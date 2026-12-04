@@ -35,8 +35,9 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** 409 завжди має предметний код (`review_exists`, `name_taken`; docs/errors.md). */
 export class ConflictError extends AppError {
-  constructor(message, code = "conflict") {
+  constructor(message, code) {
     super(409, code, message);
   }
 }
@@ -56,13 +57,12 @@ export class ServiceUnavailableError extends AppError {
 }
 
 // Коди для помилок самого Fastify (неправильний JSON, завеликий запит тощо).
+// 413 і 415 у docs/errors.md не описані: для них — загальний код статусу.
 const CODE_BY_STATUS = {
   400: "bad_request",
   401: "unauthorized",
   403: "forbidden",
   404: "not_found",
-  405: "method_not_allowed",
-  409: "conflict",
   413: "payload_too_large",
   415: "unsupported_media_type",
 };

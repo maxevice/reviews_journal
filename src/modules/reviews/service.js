@@ -17,8 +17,8 @@ function normalizeAspects(input, titleType) {
   const seen = new Set();
   return input.map(({ aspect, score = null, comment = null }) => {
     const def = ASPECT_BY_KEY.get(aspect);
-    // docs/errors.md: аспект, якого не існує, — 404.
-    if (!def) throw new NotFoundError(`Aspect "${aspect}" not found`);
+    // docs/errors.md: посилання в тілі на неіснуючий аспект — 400, не 404.
+    if (!def) throw new ValidationError(`Unknown aspect "${aspect}"`);
     if (!aspectAppliesTo(def, titleType)) {
       throw new ValidationError(
         `Aspect "${aspect}" does not apply to ${titleType}`,
@@ -56,7 +56,8 @@ export function createReviewsService({ repo, catalog, clock }) {
     }) {
       const user = ctx().user;
       const title = await catalog.getTitle(titleId);
-      if (!title) throw new NotFoundError(`Title ${titleId} not found`);
+      // docs/errors.md: посилання в тілі на неіснуючий тайтл — 400, не 404.
+      if (!title) throw new ValidationError(`Unknown title ${titleId}`);
       const normalized = normalizeAspects(aspects, title.type).filter(
         (a) => a.score !== null || a.comment !== null,
       );

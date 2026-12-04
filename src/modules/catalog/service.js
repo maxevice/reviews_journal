@@ -1,7 +1,6 @@
 // Сервіс `catalog`: пошук у джерелі, копія тайтлу в каталог, читання каталогу (spec, сценарій 2).
 import {
   BadGatewayError,
-  NotFoundError,
   ServiceUnavailableError,
   ValidationError,
 } from "../shared/index.js";
@@ -87,8 +86,9 @@ export function createCatalogService({
         () => source.fetchTitle(externalId),
         policy,
       );
+      // docs/errors.md: тіло посилається на тайтл, якого немає (у джерелі), — 400.
       if (!data) {
-        throw new NotFoundError(
+        throw new ValidationError(
           `Title "${externalId}" not found in source "${sourceName}"`,
         );
       }
