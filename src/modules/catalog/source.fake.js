@@ -2,7 +2,8 @@
 // Інтерфейс адаптера:
 //   search(q, type?) → [{ source, external_id, type, name, year, poster_url }]
 //   fetchTitle(external_id) → { source, external_id, type, name, year, poster_url, description, genres } | null
-// Режими: "ok"; "unavailable" — джерело не відповідає (503); "invalid" — некоректна відповідь (502).
+// Режими: "ok"; "unavailable" — джерело не відповідає (503); "invalid" — некоректна відповідь (502);
+// "hang" — відповідь не приходить ніколи (перевірка таймауту).
 import { BadGatewayError, ServiceUnavailableError } from "../shared/index.js";
 
 export const FAKE_SOURCE = "static";
@@ -86,38 +87,60 @@ export const FAKE_SOURCE_TITLES = [
 
 export function createFakeSource({ titles = FAKE_SOURCE_TITLES } = {}) {
   let mode = "ok";
+  let remaining = Infinity; // скільки ще звернень у поточному режимі
+  let calls = 0;
   const entries = titles.map((t) => ({ source: FAKE_SOURCE, ...t }));
 
-  function ensureAvailable() {
-    if (mode === "unavailable") throw new ServiceUnavailableError();
-    if (mode === "invalid") throw new BadGatewayError();
+  /** Звернення до джерела: рахує його й застосовує поточний режим. */
+  async function respond(fn) {
+    calls += 1;
+    const current = mode;
+    remaining -= 1;
+    if (remaining <= 0) {
+      mode = "ok";
+      remaining = Infinity;
+    }
+    if (current === "unavailable") throw new ServiceUnavailableError();
+    if (current === "invalid") throw new BadGatewayError();
+    if (current === "hang") return new Promise(() => {});
+    return fn();
   }
 
   return {
     name: FAKE_SOURCE,
-    /** Режим для тестів: "ok" | "unavailable" | "invalid". */
-    setMode(next) {
+    /**
+     * Режим для тестів: "ok" | "unavailable" | "invalid" | "hang".
+     * `times` — скільки звернень у цьому режимі, далі знову "ok".
+     */
+    setMode(next, { times = Infinity } = {}) {
       mode = next;
+      remaining = times;
     },
-    async search(q, type) {
-      ensureAvailable();
-      const needle = q.toLowerCase();
-      return entries
-        .filter((e) => e.name.toLowerCase().includes(needle))
-        .filter((e) => !type || e.type === type)
-        .map(({ source, external_id, type, name, year, poster_url }) => ({
-          source,
-          external_id,
-          type,
-          name,
-          year,
-          poster_url,
-        }));
+    /** Кількість звернень до джерела. */
+    get calls() {
+      return calls;
     },
-    async fetchTitle(externalId) {
-      ensureAvailable();
-      const found = entries.find((e) => e.external_id === externalId);
-      return found ? structuredClone(found) : null;
+    search(q, type) {
+      return respond(() => {
+        const needle = q.toLowerCase();
+        return entries
+          .filter((e) => e.name.toLowerCase().includes(needle))
+          .filter((e) => !type || e.type === type)
+          .map(({ source, external_id, type, name, year, poster_url }) => ({
+            source,
+            external_id,
+            type,
+            name,
+            year,
+            poster_url,
+          }));
+      });
+    },
+    fetchTitle(externalId) {
+      return respond(() => {
+        const found = entries.find((e) => e.external_id === externalId);
+        return found ? structuredClone(found) : null;
+      });
     },
   };
 }

@@ -1,6 +1,10 @@
 // Сценарій 2: додати тайтл (spec, критерій 4; Т5).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import {
+  createCatalogService,
+  createFakeSource,
+} from "../../src/modules/catalog/index.js";
 import { api, login, makeApp, SEED, tableRows } from "../helpers.js";
 
 describe("catalog", () => {
@@ -117,6 +121,48 @@ describe("catalog", () => {
     } finally {
       await app.close();
     }
+  });
+
+  test("Т5: недоступність джерела повторюється (до 2 повторів), некоректна відповідь — ні", async () => {
+    const { app, source } = await makeApp();
+    try {
+      const t = await login(app, "alice");
+      const search = () =>
+        api(app, "GET", "/api/catalog/search?q=dune", { token: t });
+
+      source.setMode("unavailable", { times: 2 });
+      let calls = source.calls;
+      assert.equal((await search()).status, 200, "third attempt succeeds");
+      assert.equal(source.calls - calls, 3);
+
+      source.setMode("unavailable", { times: 3 });
+      calls = source.calls;
+      assert.equal((await search()).status, 503);
+      assert.equal(source.calls - calls, 3, "1 attempt + 2 retries");
+
+      source.setMode("invalid", { times: 1 });
+      calls = source.calls;
+      assert.equal((await search()).status, 502);
+      assert.equal(source.calls - calls, 1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test("Т5: джерело не відповідає довше за таймаут — 503 після повторів", async () => {
+    const source = createFakeSource();
+    source.setMode("hang");
+    const catalog = createCatalogService({
+      repo: {},
+      source,
+      clock: { now: () => new Date() },
+      sourceTimeoutMs: 20,
+    });
+    await assert.rejects(catalog.search("dune"), {
+      status: 503,
+      message: "External source timed out",
+    });
+    assert.equal(source.calls, 3);
   });
 
   test("Т5: джерело відповідає некоректно — 502, нових тайтлів немає", async () => {

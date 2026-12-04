@@ -2,10 +2,42 @@
 import {
   BadGatewayError,
   NotFoundError,
+  ServiceUnavailableError,
   ValidationError,
 } from "../shared/index.js";
 
 export const TITLE_TYPES = ["film", "series", "game"];
+
+// docs/errors.md: джерело недоступне — таймаут ~5 с і 1–2 повтори, потім 503.
+export const SOURCE_TIMEOUT_MS = 5000;
+export const SOURCE_RETRIES = 2;
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new ServiceUnavailableError("External source timed out")),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Звернення до джерела з таймаутом; недоступність (503) повторюється до `retries` разів.
+ * Некоректна відповідь (502) не повторюється: повтор дасть те саме.
+ */
+async function callSource(fn, { timeoutMs, retries }) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await withTimeout(fn(), timeoutMs);
+    } catch (err) {
+      if (!(err instanceof ServiceUnavailableError) || attempt >= retries) {
+        throw err;
+      }
+    }
+  }
+}
 
 /** Відповідь джерела має бути придатною для копії, інакше 502. */
 function checkSourceTitle(data) {
@@ -19,10 +51,17 @@ function checkSourceTitle(data) {
   if (!ok) throw new BadGatewayError();
 }
 
-export function createCatalogService({ repo, source, clock }) {
+export function createCatalogService({
+  repo,
+  source,
+  clock,
+  sourceTimeoutMs = SOURCE_TIMEOUT_MS,
+  sourceRetries = SOURCE_RETRIES,
+}) {
+  const policy = { timeoutMs: sourceTimeoutMs, retries: sourceRetries };
   return {
     async search(q, type) {
-      return source.search(q, type);
+      return callSource(() => source.search(q, type), policy);
     },
 
     /**
@@ -39,7 +78,10 @@ export function createCatalogService({ repo, source, clock }) {
       const existing = await repo.findTitleBySource(sourceName, externalId);
       if (existing) return { title: existing, created: false };
 
-      const data = await source.fetchTitle(externalId);
+      const data = await callSource(
+        () => source.fetchTitle(externalId),
+        policy,
+      );
       if (!data) {
         throw new NotFoundError(
           `Title "${externalId}" not found in source "${sourceName}"`,
