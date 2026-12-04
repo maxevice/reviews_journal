@@ -17,12 +17,12 @@ const pairs = (aspect, name, list) =>
   }));
 
 describe("taste", () => {
-  test("однакові значення отримують середній ранг", () => {
+  test("сценарій 9 (docs/taste-profile.md): однакові значення отримують середній ранг", () => {
     assert.deepEqual(ranks([10, 20, 20, 30]), [1, 2.5, 2.5, 4]);
     assert.deepEqual(ranks([5, 5, 5]), [2, 2, 2]);
   });
 
-  test("Спірмен: прямий, зворотний зв'язок, недостатньо даних", () => {
+  test("сценарій 9 (docs/taste-profile.md): Спірмен: прямий, зворотний зв'язок, недостатньо даних", () => {
     assert.equal(spearman([1, 2, 3], [2, 4, 9]), 1);
     assert.equal(spearman([1, 2, 3], [9, 4, 2]), -1);
     assert.equal(spearman([1, 2], [1, 2]), null, "n < 3");
@@ -30,7 +30,7 @@ describe("taste", () => {
     assert.equal(spearman([1, 2, 3], [7, 7, 7]), null, "no spread in overall");
   });
 
-  test("пояснення за порогами", () => {
+  test("сценарій 9 (docs/taste-profile.md): пояснення за порогами", () => {
     assert.equal(explain(0.7), "сильно впливає");
     assert.equal(explain(0.69), "помірно");
     assert.equal(explain(0.4), "помірно");
@@ -41,7 +41,7 @@ describe("taste", () => {
     assert.match(explain(-0.1), /^зворотний зв'язок/);
   });
 
-  test("мала вибірка при n < 10, без позначки при n ≥ 10", () => {
+  test("сценарій 9 (docs/taste-profile.md): мала вибірка при n < 10, без позначки при n ≥ 10", () => {
     const series = (n) => Array.from({ length: n }, (_, i) => [2 + i, 2 + i]);
     const [nine] = computeTasteProfile(pairs("plot", "Сюжет", series(9)));
     assert.deepEqual([nine.n, nine.r, nine.small_sample], [9, 1, true]);
@@ -49,7 +49,7 @@ describe("taste", () => {
     assert.deepEqual([ten.n, ten.r, ten.small_sample], [10, 1, false]);
   });
 
-  test("порядок: за спаданням r, рівні за назвою, «недостатньо даних» наприкінці", () => {
+  test("сценарій 9 (docs/taste-profile.md): порядок: за спаданням r, рівні за назвою, «недостатньо даних» наприкінці", () => {
     const profile = computeTasteProfile([
       ...pairs("sound", "Звук і музика", [
         [2, 2],

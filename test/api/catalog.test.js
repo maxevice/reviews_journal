@@ -18,7 +18,7 @@ describe("catalog", () => {
 
   const importBody = (external_id) => ({ source: "static", external_id });
 
-  test("пошук у джерелі потребує токена й повертає результати", async () => {
+  test("сценарій 2: пошук у джерелі потребує токена й повертає результати", async () => {
     assert.equal(
       (await api(ctx.app, "GET", "/api/catalog/search?q=dune")).status,
       401,
@@ -75,7 +75,7 @@ describe("catalog", () => {
     assert.equal(tableRows(ctx.app, "titles").length, before + 1);
   });
 
-  test("тайтла немає в джерелі — 400 bad_request; невідоме джерело — 400 unknown_source", async () => {
+  test("критерій 4: external_id, якого немає в джерелі, — 400 bad_request; невідоме джерело — 400 unknown_source", async () => {
     const before = tableRows(ctx.app, "titles").length;
     const missing = await api(ctx.app, "POST", "/api/titles/import", {
       token,

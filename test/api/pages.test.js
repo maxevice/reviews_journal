@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import {
+  createFakeSource,
+  FAKE_SOURCE_TITLES,
+} from "../../src/modules/catalog/index.js";
+import {
   api,
   createReview,
   importTitle,
@@ -24,7 +28,7 @@ describe("pages", () => {
 
   const ids = (reviews) => reviews.map((r) => r.id);
 
-  test("критерій 10: видалене рев'ю зникає зі сторінки тайтлу, профілю й власного списку", async () => {
+  test("критерій 10: видалене рев'ю з оцінками аспектів зникає зі сторінки тайтлу, профілю, власного списку, списку за аспектом і профілю смаку", async () => {
     const token = await login(ctx.app, "alice");
     const id = SEED.reviews.aliceDune;
     const titleUrl = `/api/titles/${SEED.titles.dune}`;
@@ -61,7 +65,7 @@ describe("pages", () => {
     );
   });
 
-  test("критерій 11: чернетку бачить лише автор у /api/me/reviews", async () => {
+  test("критерій 11: чернетку бачить лише автор у /api/me/reviews; на сторінці тайтлу й у профілі її немає", async () => {
     const draftId = SEED.reviews.carolDuneDraft;
     const carol = await login(ctx.app, "carol");
     const own = await myReviews(ctx.app, carol);
@@ -85,6 +89,44 @@ describe("pages", () => {
     const bobOwn = await myReviews(ctx.app, bob);
     assert.ok(!ids(bobOwn).includes(draftId));
     assert.ok(ids(bobOwn).includes(SEED.reviews.bobDarkDraft), "own draft");
+  });
+
+  test("критерій 11: чернетка не впливає на профіль смаку", async () => {
+    const token = await registerAndLogin(ctx.app, "taster");
+    // Три опубліковані рев'ю з оцінкою сюжету й чернетка з нею ж.
+    for (const [titleId, score, plot] of [
+      [SEED.titles.dune, 6, 6],
+      [SEED.titles.arrival, 8, 8],
+      [SEED.titles.dark, 10, 10],
+    ]) {
+      const r = await createReview(ctx.app, token, {
+        title_id: titleId,
+        score,
+        aspects: [{ aspect: "plot", score: plot }],
+      });
+      assert.equal((await publish(ctx.app, token, r.id)).status, 200);
+    }
+    const draft = await createReview(ctx.app, token, {
+      title_id: SEED.titles.hades,
+      score: 1,
+      aspects: [{ aspect: "plot", score: 10 }],
+    });
+
+    const plotOf = async (viewer) =>
+      (
+        await api(ctx.app, "GET", "/api/users/taster", { token: viewer })
+      ).body.taste.find((t) => t.aspect === "plot");
+    const bob = await login(ctx.app, "bob");
+    for (const viewer of [undefined, bob, token]) {
+      const plot = await plotOf(viewer);
+      assert.deepEqual([plot.n, plot.r], [3, 1], "draft pair is not counted");
+    }
+
+    // Та сама чернетка після публікації змінює профіль: отже, раніше її справді не враховано.
+    assert.equal((await publish(ctx.app, token, draft.id)).status, 200);
+    const plot = await plotOf(undefined);
+    assert.equal(plot.n, 4);
+    assert.notEqual(plot.r, 1);
   });
 
   test("критерій 12: сторінка тайтлу — дані тайтлу й опубліковані рев'ю з авторами та аспектами", async () => {
@@ -169,7 +211,35 @@ describe("pages", () => {
     });
   });
 
-  test("сторінка неіснуючого тайтлу — 404", async () => {
+  test("критерій 12: рев'ю на сторінці тайтлу — новіші за часом публікації перші, не за id", async () => {
+    const author = async (name) => registerAndLogin(ctx.app, name);
+    const early = await author("earlyone");
+    const late = await author("lateone");
+    // Рев'ю з меншим id публікується пізніше.
+    const first = await createReview(ctx.app, late, {
+      title_id: SEED.titles.dune,
+      score: 6,
+    });
+    const second = await createReview(ctx.app, early, {
+      title_id: SEED.titles.dune,
+      score: 7,
+    });
+    assert.ok(first.id < second.id);
+    ctx.clock.advance(60_000);
+    await publish(ctx.app, early, second.id);
+    ctx.clock.advance(60_000);
+    await publish(ctx.app, late, first.id);
+
+    const page = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
+    assert.deepEqual(ids(page.body.reviews), [
+      first.id,
+      second.id,
+      SEED.reviews.bobDune, // однаковий час публікації — більший id першим
+      SEED.reviews.aliceDune,
+    ]);
+  });
+
+  test("критерій 12: сторінка неіснуючого тайтлу — 404", async () => {
     const res = await api(ctx.app, "GET", "/api/titles/999");
     assert.equal(res.status, 404);
     assert.equal(res.body.error, "not_found");
@@ -177,11 +247,14 @@ describe("pages", () => {
 
   describe("критерій 13: список за аспектом", () => {
     let app;
+    let rater2;
+    let draftId;
     beforeEach(async () => {
       // Окремий застосунок без початкових даних: лише підготовлені оцінки атмосфери.
       ({ app } = await makeApp({ seed: false }));
       const a = await registerAndLogin(app, "rater1");
       const b = await registerAndLogin(app, "rater2");
+      rater2 = b;
       const t = {};
       for (const id of [
         "film-dune-2021",
@@ -199,6 +272,7 @@ describe("pages", () => {
           aspects: [{ aspect: "atmosphere", score }],
         });
         if (!draft) assert.equal((await publish(app, token, r.id)).status, 200);
+        return r;
       };
       // Середня 8 у чотирьох тайтлів (Arrival — з двох оцінок), Outer Wilds — 9.
       await rate(a, t["film-dune-2021"], 8);
@@ -208,13 +282,14 @@ describe("pages", () => {
       await rate(a, t["game-celeste-2018"], 8);
       await rate(a, t["game-outer-wilds-2019"], 9);
       // Чернетка не враховується.
-      await rate(b, t["game-outer-wilds-2019"], 1, { draft: true });
+      draftId = (await rate(b, t["game-outer-wilds-2019"], 1, { draft: true }))
+        .id;
     });
     afterEach(() => app.close());
 
     const row = (i) => [i.title.name, i.title.year, i.average, i.ratings];
 
-    test("за спаданням середньої; рівні — за назвою без регістру, потім роком", async () => {
+    test("критерій 13: за спаданням середньої; рівні — за назвою без регістру, потім роком", async () => {
       const res = await api(app, "GET", "/api/rankings/atmosphere");
       assert.equal(res.status, 200);
       assert.deepEqual(res.body.aspect, {
@@ -233,7 +308,23 @@ describe("pages", () => {
       assert.equal(res.body.offset, 0);
     });
 
-    test("пагінація limit/offset", async () => {
+    test("критерій 11: чернетка не впливає на список за аспектом", async () => {
+      const outerWilds = async () =>
+        (await api(app, "GET", "/api/rankings/atmosphere")).body.items.find(
+          (i) => i.title.name === "Outer Wilds",
+        );
+      // Чернетка rater2 з оцінкою 1 не враховується ні в середній, ні в кількості.
+      assert.deepEqual(
+        [(await outerWilds()).average, (await outerWilds()).ratings],
+        [9, 1],
+      );
+      // Після публікації та сама оцінка враховується: отже, раніше її справді не було.
+      assert.equal((await publish(app, rater2, draftId)).status, 200);
+      const after = await outerWilds();
+      assert.deepEqual([after.average, after.ratings], [5, 2]);
+    });
+
+    test("критерій 13: пагінація limit/offset; limit за замовчуванням 20, межі 1 і 100", async () => {
       const res = await api(
         app,
         "GET",
@@ -257,27 +348,84 @@ describe("pages", () => {
     });
 
     for (const query of ["limit=0", "limit=101", "offset=-1", "limit=abc"]) {
-      test(`${query} — 400`, async () => {
+      test(`критерій 13: ${query} — 400`, async () => {
         const res = await api(app, "GET", `/api/rankings/atmosphere?${query}`);
         assert.equal(res.status, 400);
         assert.equal(res.body.error, "bad_request");
       });
     }
 
-    test("невідомий аспект — 404; аспект без оцінок — порожній список", async () => {
-      assert.equal((await api(app, "GET", "/api/rankings/nope")).status, 404);
+    test("критерій 13: невідомий аспект — 404; аспект без оцінок — порожній список", async () => {
+      const unknown = await api(app, "GET", "/api/rankings/nope");
+      assert.equal(unknown.status, 404);
+      assert.equal(unknown.body.error, "not_found");
       const empty = await api(app, "GET", "/api/rankings/dialogue");
       assert.equal(empty.status, 200);
       assert.deepEqual([empty.body.items, empty.body.total], [[], 0]);
     });
   });
 
-  test("профіль: опубліковані рев'ю автора й профіль смаку", async () => {
+  test("критерій 13: однакові середня, назва без регістру й рік — за внутрішнім id", async () => {
+    const twin = (external_id, name, year) => ({
+      external_id,
+      type: "film",
+      name,
+      year,
+      poster_url: null,
+      description: null,
+      genres: [],
+    });
+    const source = createFakeSource({
+      titles: [
+        ...FAKE_SOURCE_TITLES,
+        twin("film-twin-b", "TWIN", 2020),
+        twin("film-twin-a", "Twin", 2020),
+        twin("film-twin-c", "twin", 2019),
+      ],
+    });
+    const { app } = await makeApp({ seed: false, source });
+    try {
+      const token = await registerAndLogin(app, "twinrater");
+      const idOf = {};
+      // Порядок імпорту задає id: b < a < c.
+      for (const ext of ["film-twin-b", "film-twin-a", "film-twin-c"]) {
+        idOf[ext] = (await importTitle(app, token, ext)).id;
+      }
+      // Оцінки — в іншому порядку (a, c, b), щоб порядок вставки не збігався з порядком id.
+      for (const ext of ["film-twin-a", "film-twin-c", "film-twin-b"]) {
+        const r = await createReview(app, token, {
+          title_id: idOf[ext],
+          score: 5,
+          aspects: [{ aspect: "pacing", score: 6 }],
+        });
+        assert.equal((await publish(app, token, r.id)).status, 200);
+      }
+      assert.ok(idOf["film-twin-b"] < idOf["film-twin-a"]);
+      const res = await api(app, "GET", "/api/rankings/pacing");
+      assert.deepEqual(
+        res.body.items.map((i) => [i.title.id, i.title.name, i.title.year]),
+        [
+          [idOf["film-twin-c"], "twin", 2019], // раніший рік, хоч id більший
+          [idOf["film-twin-b"], "TWIN", 2020], // та сама назва й рік — менший id першим
+          [idOf["film-twin-a"], "Twin", 2020],
+        ],
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
+  test("сценарій 9: профіль — опубліковані рев'ю автора без оцінок аспектів, новіші перші, і профіль смаку", async () => {
     const res = await api(ctx.app, "GET", "/api/users/ALICE");
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.user, { name: "alice" });
-    assert.deepEqual(ids(res.body.reviews).sort(), [1, 4, 5, 6]);
+    // Однаковий час публікації в початкових даних — новіші (більший id) перші.
+    assert.deepEqual(ids(res.body.reviews), [6, 5, 4, 1]);
     assert.ok(res.body.reviews.every((r) => r.status === "published"));
+    assert.ok(
+      res.body.reviews.every((r) => !("aspects" in r)),
+      "profile reviews have no aspect ratings",
+    );
     assert.deepEqual(res.body.taste[0], {
       aspect: "plot",
       name: "Сюжет",
@@ -290,6 +438,8 @@ describe("pages", () => {
       res.body.taste.slice(1).every((t) => t.r === null),
       "the rest has too few pairs",
     );
-    assert.equal((await api(ctx.app, "GET", "/api/users/nobody")).status, 404);
+    const missing = await api(ctx.app, "GET", "/api/users/nobody");
+    assert.equal(missing.status, 404);
+    assert.equal(missing.body.error, "not_found");
   });
 });

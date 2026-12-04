@@ -82,8 +82,11 @@ export function createTestClock(start = START) {
  * `storage` — тестова обгортка сховища.
  * Початкові дані (seed) — як у src/*\/seed.js, з часом START.
  */
-export async function makeApp({ seed = true, logLevel = "silent" } = {}) {
-  const source = createFakeSource();
+export async function makeApp({
+  seed = true,
+  logLevel = "silent",
+  source = createFakeSource(),
+} = {}) {
   const clock = createTestClock();
   const logs = [];
   const storage = createTestStorage(createStorage(REPOSITORIES));

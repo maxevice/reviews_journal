@@ -91,14 +91,20 @@ describe("users", () => {
     }
   });
 
-  test("критерій 2: неправильний пароль чи невідоме ім'я — 401", async () => {
+  test("критерій 2: неправильний пароль чи невідоме ім'я — 401, однаковий для обох випадків", async () => {
+    const responses = [];
     for (const body of [
       { name: "alice", password: "wrong" },
       { name: "nobody", password: "whatever" },
     ]) {
       const res = await api(ctx.app, "POST", "/api/login", { body });
       assert.equal(res.status, 401);
+      const { bp, ...rest } = res.body;
+      assert.ok(bp);
+      responses.push(rest);
     }
+    assert.deepEqual(responses[0], responses[1]);
+    assert.equal(responses[0].error, "unauthorized");
   });
 
   for (const name of RESERVED_NAMES) {
@@ -113,11 +119,12 @@ describe("users", () => {
     });
   }
 
-  test("критерій 3: зарезервоване ім'я в іншому регістрі (Admin) — 400", async () => {
+  test("критерій 3: зарезервоване ім'я в іншому регістрі (Admin) — 400 name_reserved", async () => {
     const res = await api(ctx.app, "POST", "/api/register", {
       body: { name: "Admin", password: "secret-pass" },
     });
     assert.equal(res.status, 400);
+    assert.equal(res.body.error, "name_reserved");
   });
 
   test("критерій 3: ім'я, що відрізняється лише регістром (Bob / bob), — 409", async () => {
@@ -153,12 +160,19 @@ describe("users", () => {
     }
   });
 
-  test("ім'я поза форматом (2 символи, кирилиця, 21 символ) — 400", async () => {
+  test("критерій 3: ім'я поза форматом (2 символи, кирилиця, 21 символ) — 400, межі 3 і 20 приймаються", async () => {
     for (const name of ["ab", "кирило", "a".repeat(21), "with space"]) {
       const res = await api(ctx.app, "POST", "/api/register", {
         body: { name, password: "secret-pass" },
       });
       assert.equal(res.status, 400, name);
+      assert.equal(res.body.error, "bad_request");
+    }
+    for (const name of ["abc", "A1b2C3d4E5f6G7h8I9j0"]) {
+      const res = await api(ctx.app, "POST", "/api/register", {
+        body: { name, password: "secret-pass" },
+      });
+      assert.equal(res.status, 201, name);
     }
   });
 });

@@ -86,7 +86,7 @@ describe("reviews", () => {
     assert.deepEqual(await myReviews(ctx.app, token), [first]);
   });
 
-  test("рев'ю на тайтл, якого немає в каталозі, — 400 bad_request, рев'ю не створюється", async () => {
+  test("критерій 6: рев'ю на тайтл, якого немає в каталозі, — 400 bad_request, рев'ю не створюється", async () => {
     const token = await login(ctx.app, "alice");
     const before = tableRows(ctx.app, "reviews").length;
     const res = await api(ctx.app, "POST", "/api/reviews", {
@@ -109,20 +109,39 @@ describe("reviews", () => {
     assert.equal(review.published_at, null);
   });
 
-  test("критерій 8: опубліковане рев'ю не повертається в чернетку", async () => {
-    // spec перевіряє вручну; цей тест фіксує, що API не має способу це зробити.
+  test("критерій 8: PATCH з полем status чи іншим невідомим полем — 400, рев'ю не змінюється", async () => {
     const token = await login(ctx.app, "alice");
     const id = SEED.reviews.aliceDune;
-    const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
-      token,
-      body: { status: "draft" },
-    });
-    assert.equal(res.status, 400);
+    const current = async () =>
+      (await myReviews(ctx.app, token)).find((r) => r.id === id);
+    const before = await current();
+    assert.equal(before.status, "published");
+
+    for (const body of [
+      { status: "draft" },
+      { status: "draft", text: "changed" },
+      { published_at: null },
+      { unknown: 1 },
+    ]) {
+      const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
+        token,
+        body,
+      });
+      assert.equal(res.status, 400, JSON.stringify(body));
+      assert.equal(res.body.error, "bad_request");
+    }
+    assert.deepEqual(await current(), before);
+  });
+
+  test("критерій 8: зняття оцінки в опублікованому — 400 score_required, рев'ю не змінюється", async () => {
+    const token = await login(ctx.app, "alice");
+    const id = SEED.reviews.aliceDune;
     const cleared = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
       token,
       body: { score: null },
     });
     assert.equal(cleared.status, 400);
+    assert.equal(cleared.body.error, "score_required");
     const review = (await myReviews(ctx.app, token)).find((r) => r.id === id);
     assert.equal(review.status, "published");
     assert.equal(review.score, 9);
@@ -155,18 +174,43 @@ describe("reviews", () => {
     );
   });
 
-  test("повторний перегляд у чернетці — 400", async () => {
+  test("критерій 9: повторний перегляд у чернетці — 400 rewatch_not_allowed", async () => {
     const token = await login(ctx.app, "carol");
-    const res = await api(
-      ctx.app,
-      "PATCH",
-      `/api/reviews/${SEED.reviews.carolDuneDraft}`,
-      { token, body: { rewatch: true, rewatch_comment: "again" } },
-    );
-    assert.equal(res.status, 400);
+    const id = SEED.reviews.carolDuneDraft;
+    const before = await myReviews(ctx.app, token);
+    for (const body of [
+      { rewatch: true },
+      { rewatch: true, rewatch_comment: "again" },
+    ]) {
+      const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
+        token,
+        body,
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, "rewatch_not_allowed");
+    }
+    assert.deepEqual(await myReviews(ctx.app, token), before);
   });
 
-  test("редагування змінює оцінки й аспекти, старі значення не зберігаються", async () => {
+  test("критерій 9: коментар повторного перегляду без rewatch: true — 400 bad_request", async () => {
+    const token = await login(ctx.app, "bob");
+    const id = SEED.reviews.bobDune; // опубліковане, rewatch: false
+    const before = await myReviews(ctx.app, token);
+    for (const body of [
+      { rewatch_comment: "again" },
+      { rewatch: false, rewatch_comment: "again" },
+    ]) {
+      const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
+        token,
+        body,
+      });
+      assert.equal(res.status, 400, JSON.stringify(body));
+      assert.equal(res.body.error, "bad_request");
+    }
+    assert.deepEqual(await myReviews(ctx.app, token), before);
+  });
+
+  test("сценарій 5: редагування змінює оцінки й аспекти, старі значення не зберігаються", async () => {
     const token = await login(ctx.app, "bob");
     const id = SEED.reviews.bobDune;
     const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
@@ -190,7 +234,7 @@ describe("reviews", () => {
     );
   });
 
-  test("аспект, що не підходить типу тайтлу, — 400", async () => {
+  test("критерій 14: аспект, що не підходить типу тайтлу, — 400 aspect_not_applicable", async () => {
     const token = await registerAndLogin(ctx.app, "dave");
     const res = await api(ctx.app, "POST", "/api/reviews", {
       token,
@@ -203,7 +247,7 @@ describe("reviews", () => {
     assert.equal(res.body.error, "aspect_not_applicable");
   });
 
-  test("аспект, якого немає в довіднику, — 400 bad_request, рев'ю не створюється", async () => {
+  test("критерій 6: аспект, якого немає в довіднику, — 400 bad_request, рев'ю не створюється", async () => {
     const token = await registerAndLogin(ctx.app, "erin");
     const res = await api(ctx.app, "POST", "/api/reviews", {
       token,
@@ -217,7 +261,7 @@ describe("reviews", () => {
     assert.deepEqual(await myReviews(ctx.app, token), []);
   });
 
-  test("PATCH з аспектом, якого немає в довіднику, — 400 bad_request, рев'ю не змінюється", async () => {
+  test("критерій 6: PATCH з аспектом, якого немає в довіднику, — 400 bad_request, рев'ю не змінюється", async () => {
     const token = await login(ctx.app, "alice");
     const url = `/api/reviews/${SEED.reviews.aliceDune}`;
     const before = (await myReviews(ctx.app, token)).find(
@@ -235,7 +279,7 @@ describe("reviews", () => {
     assert.deepEqual(after, before);
   });
 
-  test("невалідний JSON — 400 у форматі { error, message, bp }", async () => {
+  test("Т2: невалідний JSON — 400 у форматі { error, message, bp }", async () => {
     const token = await registerAndLogin(ctx.app, "frank");
     const res = await api(ctx.app, "POST", "/api/reviews", {
       token,
@@ -252,7 +296,9 @@ describe("reviews", () => {
     ["загальна 0", { score: 0 }],
     ["загальна 11", { score: 11 }],
     ["загальна 0.5", { score: 0.5 }],
+    ["загальна 7.3 (крок не 0,5)", { score: 7.3 }],
     ["загальна 7.25 (крок не 0,5)", { score: 7.25 }],
+    ["аспект 7.3", { aspects: [{ aspect: "plot", score: 7.3 }] }],
     ["аспект 0", { aspects: [{ aspect: "plot", score: 0 }] }],
     ["аспект 11", { aspects: [{ aspect: "plot", score: 11 }] }],
   ]) {
@@ -277,7 +323,7 @@ describe("reviews", () => {
     });
   }
 
-  test("критерій 14: межі 1 і 10 приймаються", async () => {
+  test("критерій 14: межі 1 і 10 приймаються на POST і PATCH", async () => {
     const token = await registerAndLogin(ctx.app, "dave");
     const res = await createReview(ctx.app, token, {
       title_id: SEED.titles.dark,
@@ -286,6 +332,14 @@ describe("reviews", () => {
     });
     assert.equal(res.score, 1);
     assert.equal(res.aspects[0].score, 10);
+
+    const patched = await api(ctx.app, "PATCH", `/api/reviews/${res.id}`, {
+      token,
+      body: { score: 10, aspects: [{ aspect: "plot", score: 1 }] },
+    });
+    assert.equal(patched.status, 200);
+    assert.equal(patched.body.score, 10);
+    assert.equal(patched.body.aspects[0].score, 1);
   });
 
   test("критерій 15: текст 10 000 символів приймається, 10 001 — 400", async () => {
@@ -314,7 +368,7 @@ describe("reviews", () => {
     assert.equal(kept.text, "a".repeat(10_000));
   });
 
-  test("ліміти коментарів: аспект 2 500, повторний перегляд 1 000", async () => {
+  test("критерій 15: ліміти коментарів — аспект 2 500, повторний перегляд 1 000", async () => {
     const token = await login(ctx.app, "alice");
     const id = SEED.reviews.aliceArrival;
     const patch = (body) =>
@@ -352,7 +406,7 @@ describe("reviews", () => {
     });
   }
 
-  test("дії з неіснуючим рев'ю — 404", async () => {
+  test("критерій 16: дії з неіснуючим рев'ю — 404 not_found", async () => {
     const token = await login(ctx.app, "bob");
     for (const [method, url] of [
       ["PATCH", "/api/reviews/999"],
@@ -364,6 +418,7 @@ describe("reviews", () => {
         body: method === "PATCH" ? {} : undefined,
       });
       assert.equal(res.status, 404, `${method} ${url}`);
+      assert.equal(res.body.error, "not_found");
     }
   });
 });

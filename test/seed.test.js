@@ -12,7 +12,7 @@ async function start(options) {
 }
 
 describe("seed", () => {
-  test("за замовчуванням початкових даних немає", async () => {
+  test("Т7: без прапорця сервер стартує порожнім", async () => {
     const storage = createTestStorage(createMemoryDb());
     const app = await start({ storage });
     try {
@@ -27,7 +27,7 @@ describe("seed", () => {
     }
   });
 
-  test("з прапорцем завантажуються лише в порожню БД", async () => {
+  test("Т7: з прапорцем початкові дані завантажуються лише в порожню БД", async () => {
     const inner = createMemoryDb();
     const storage = createTestStorage(inner);
     const first = await start({ storage, seed: true });
@@ -46,7 +46,7 @@ describe("seed", () => {
     }
   });
 
-  test("прапорець SEED у конфігурації: 1 — увімкнено, інакше вимкнено, сміття — помилка", () => {
+  test("Т7: прапорець SEED у конфігурації: 1 — увімкнено, інакше вимкнено, сміття — помилка", () => {
     const base = { DB_PATH: "x.sqlite" };
     assert.equal(loadConfig(base).seed, false);
     assert.equal(loadConfig({ ...base, SEED: "0" }).seed, false);
