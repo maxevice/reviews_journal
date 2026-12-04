@@ -6,7 +6,7 @@
 
 ## Статус
 
-Завдання 1: фундамент і структура. Бізнес-логіки ще немає.
+Завдання 2, етап A: усі ендпоінти з [`docs/api.md`](docs/api.md) працюють на репозиторіях у пам'яті з фейковим зовнішнім джерелом. Дані живуть, доки працює процес, і при кожному старті заповнюються початковими. Файл SQLite (`DB_PATH`) лише відкривається й перевіряється при старті; робота з ним — етап B.
 
 ## Вимоги
 
@@ -42,7 +42,18 @@ npm start
 | `PORT`    | ні          | `3000`           | порт HTTP-сервера (`0` — будь-який вільний) |
 | `HOST`    | ні          | `127.0.0.1`      | адреса, на якій слухає сервер               |
 
-Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`. Якщо `DB_PATH` не задано, файл БД не відкривається або `SELECT 1` не проходить, застосунок завершується з кодом 1.
+Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`.
+
+Початкові дані: користувачі `alice`, `bob`, `carol` з паролями `alice-password`, `bob-password`, `carol-password`; тайтли 1–4 (Dune, Arrival, Dark, Hades); опубліковані рев'ю й чернетки. Приклад:
+
+```sh
+curl -X POST http://127.0.0.1:3000/api/login -H "content-type: application/json" -d '{"name":"alice","password":"alice-password"}'
+curl http://127.0.0.1:3000/api/titles/1
+curl http://127.0.0.1:3000/api/rankings/plot
+curl http://127.0.0.1:3000/api/users/alice
+```
+
+Фейкове джерело (`source: "static"`) знає також `film-dune-1984`, `series-severance-2022`, `game-outer-wilds-2019`, `game-celeste-2018` для пошуку й імпорту. Якщо `DB_PATH` не задано, файл БД не відкривається або `SELECT 1` не проходить, застосунок завершується з кодом 1.
 
 ## Перевірки
 
@@ -56,6 +67,7 @@ npm start
 | `npm run check:commit-msg`    | conventional commits                                                             | commit-msg |
 | `npm run lint`                | ESLint для всього проєкту                                                        | pre-push   |
 | `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                             | pre-push   |
+| `npm test`                    | усі тести: API за критеріями spec, профіль смаку, smoke                          | —          |
 | `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1       | pre-push   |
 | `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок | pre-push   |
 
@@ -67,5 +79,5 @@ npm start
 - [`docs/`](docs/) — [архітектура](docs/architecture.md), [ER-діаграма](docs/er.md), [що поза обсягом](docs/scope.md), [аудит](docs/audit.md)
 - [`adr/`](adr/) — архітектурні рішення ([перелік](adr/README.md))
 - [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)
-- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента
+- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md)
 - [`CLAUDE.md`](CLAUDE.md) — інструкції для агента
