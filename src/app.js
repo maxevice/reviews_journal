@@ -1,16 +1,146 @@
-import Fastify from "fastify";
+import Fastify, { LogController } from "fastify";
+import {
+  catalogRoutes,
+  createCatalogMemoryRepository,
+  createCatalogService,
+  createFakeSource,
+  SEED_TITLES,
+} from "./modules/catalog/index.js";
+import { createPagesService, pagesRoutes } from "./modules/pages/index.js";
+import { createRankingsService } from "./modules/rankings/index.js";
+import {
+  createReviewsMemoryRepository,
+  createReviewsService,
+  reviewsRoutes,
+  SEED_REVIEWS,
+} from "./modules/reviews/index.js";
+import {
+  createMemoryDb,
+  ctx,
+  errorHandler,
+  genRequestId,
+  notFoundHandler,
+  runInProcessContext,
+  runInRequestContext,
+  systemClock,
+} from "./modules/shared/index.js";
+import { createTasteService } from "./modules/taste/index.js";
+import {
+  createAuthenticate,
+  createUsersMemoryRepository,
+  createUsersService,
+  SEED_USERS,
+  usersRoutes,
+} from "./modules/users/index.js";
+
+/**
+ * Єдина точка вибору реалізації репозиторіїв (ADR 0012).
+ * Етап A — "memory"; етап B додає сюди "sqlite", маршрути й сервіси не змінюються.
+ * `storage` — сховище, через яке йдуть усі операції (логування з `bp`, транзакції).
+ */
+function createRepositories(kind) {
+  if (kind === "memory") {
+    const storage = createMemoryDb();
+    return {
+      storage,
+      users: createUsersMemoryRepository(storage),
+      catalog: createCatalogMemoryRepository(storage),
+      reviews: createReviewsMemoryRepository(storage),
+    };
+  }
+  throw new Error(`Unknown repositories implementation "${kind}"`);
+}
+
+/** Початкові дані через сервіси, тож однакові для будь-якої реалізації репозиторіїв. */
+async function loadSeed({ users, catalog, reviews }) {
+  const authors = new Map();
+  for (const u of SEED_USERS) authors.set(u.name, await users.register(u));
+  const titleIds = new Map();
+  for (const t of SEED_TITLES) {
+    const { title } = await catalog.importTitle(t);
+    titleIds.set(t.external_id, title.id);
+  }
+  for (const r of SEED_REVIEWS) {
+    ctx().user = authors.get(r.author);
+    const review = await reviews.create({
+      ...r.body,
+      title_id: titleIds.get(r.external_id),
+    });
+    if (r.publish) await reviews.publish(review.id);
+    if (r.patch) await reviews.update(review.id, r.patch);
+  }
+  ctx().user = null;
+}
 
 /**
  * Складає застосунок без запуску сервера.
- * @param {{ db: import('node:sqlite').DatabaseSync, logger?: boolean | object }} options
+ * @param {object} options
+ * @param {import('node:sqlite').DatabaseSync} [options.db] БД; на етапі A лише закривається разом із застосунком
+ * @param {boolean | object} [options.logger]
+ * @param {"memory"} [options.repositories] реалізація репозиторіїв
+ * @param {object} [options.source] адаптер зовнішнього джерела (ADR 0011)
+ * @param {{ now(): Date }} [options.clock]
+ * @param {boolean} [options.seed] завантажити початкові дані
  */
-export function buildApp({ db, logger = true }) {
-  const app = Fastify({ logger });
+export function buildApp({
+  db,
+  logger = true,
+  repositories = "memory",
+  source = createFakeSource(),
+  clock = systemClock,
+  seed = true,
+} = {}) {
+  const app = Fastify({
+    logger,
+    genReqId: genRequestId,
+    logController: new LogController({ requestIdLogLabel: "bp" }),
+    // Невідомі поля відхиляються з 400, а не відкидаються мовчки.
+    ajv: { customOptions: { removeAdditional: false } },
+  });
+
+  const repos = createRepositories(repositories);
+
+  const users = createUsersService({ repo: repos.users, clock });
+  const catalog = createCatalogService({ repo: repos.catalog, source, clock });
+  const reviews = createReviewsService({ repo: repos.reviews, catalog, clock });
+  const rankings = createRankingsService({ reviews });
+  const taste = createTasteService({ reviews });
+  const pages = createPagesService({
+    catalog,
+    users,
+    reviews,
+    rankings,
+    taste,
+  });
+  const authenticate = createAuthenticate(users);
+
+  app.decorate("storage", repos.storage);
+
+  app.addHook("onRequest", (request, reply, done) =>
+    runInRequestContext(request, done),
+  );
+  app.addHook("preValidation", (request, reply, done) =>
+    runInRequestContext(request, done),
+  );
+  app.setErrorHandler(errorHandler);
+  app.setNotFoundHandler(notFoundHandler);
 
   app.get("/health", async () => ({ status: "ok" }));
+  app.register(usersRoutes({ service: users, authenticate }));
+  app.register(catalogRoutes({ service: catalog, authenticate }));
+  app.register(reviewsRoutes({ service: reviews, authenticate }));
+  app.register(pagesRoutes({ service: pages }));
+
+  app.addHook("onReady", async () => {
+    await runInProcessContext("startup", app.log, async () => {
+      repos.reviews.init();
+      if (seed) await loadSeed({ users, catalog, reviews });
+    });
+  });
 
   app.addHook("onClose", async () => {
-    db.close();
+    repos.storage.close();
+    db?.close();
   });
 
   return app;
