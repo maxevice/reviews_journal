@@ -64,9 +64,9 @@ export function createCatalogMemoryRepository(db) {
             return 1;
           },
         );
-        const id = db.exec(
+        const { id } = db.exec(
           "SELECT id FROM titles WHERE source = ? AND external_id = ?",
-          (t) => findBySource(t, data.source, data.external_id).id,
+          (t) => ({ id: findBySource(t, data.source, data.external_id).id }),
         );
         if (inserted === 1 && data.genres.length > 0) {
           db.exec("INSERT INTO genres, title_genres", (t) => {

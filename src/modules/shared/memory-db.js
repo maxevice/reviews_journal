@@ -5,9 +5,14 @@
 import { performance } from "node:perf_hooks";
 import { ctx } from "./context.js";
 
+// Результат для логу: рядки (SELECT) або змінені записи (запис).
+// Операції запису повертають кількість змін або `{ changes, lastInsertRowid }`, як `node:sqlite`.
 function summarize(result) {
   if (Array.isArray(result)) return { rows: result.length };
   if (typeof result === "number") return { changes: result };
+  if (result && Object.hasOwn(result, "changes")) {
+    return { changes: result.changes, lastInsertRowid: result.lastInsertRowid };
+  }
   if (result == null) return { rows: 0 };
   return { rows: 1 };
 }

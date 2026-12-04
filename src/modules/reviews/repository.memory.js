@@ -95,32 +95,38 @@ export function createReviewsMemoryRepository(db) {
               return 1;
             },
           );
-          const id = db.exec("INSERT INTO reviews", (t) => {
-            const reviews = t.get("reviews");
-            for (const r of reviews.values()) {
-              if (r.author_id === authorId && r.title_id === title.id) {
-                throw Object.assign(new Error("UNIQUE (author_id, title_id)"), {
-                  code: "UNIQUE",
-                });
+          const { lastInsertRowid: id } = db.exec(
+            "INSERT INTO reviews",
+            (t) => {
+              const reviews = t.get("reviews");
+              for (const r of reviews.values()) {
+                if (r.author_id === authorId && r.title_id === title.id) {
+                  throw Object.assign(
+                    new Error("UNIQUE (author_id, title_id)"),
+                    {
+                      code: "UNIQUE",
+                    },
+                  );
+                }
               }
-            }
-            const newId = t.nextId("reviews");
-            reviews.set(newId, {
-              id: newId,
-              author_id: authorId,
-              author_name: authorName,
-              title_id: title.id,
-              status: "draft",
-              score,
-              text,
-              rewatch: 0,
-              rewatch_comment: null,
-              created_at: now,
-              updated_at: now,
-              published_at: null,
-            });
-            return newId;
-          });
+              const newId = t.nextId("reviews");
+              reviews.set(newId, {
+                id: newId,
+                author_id: authorId,
+                author_name: authorName,
+                title_id: title.id,
+                status: "draft",
+                score,
+                text,
+                rewatch: 0,
+                rewatch_comment: null,
+                created_at: now,
+                updated_at: now,
+                published_at: null,
+              });
+              return { changes: 1, lastInsertRowid: newId };
+            },
+          );
           if (aspects.length > 0) {
             db.exec("INSERT INTO review_aspects", (t) =>
               upsertAspects(t, id, aspects),
