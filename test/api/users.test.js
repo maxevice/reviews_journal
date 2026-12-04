@@ -1,0 +1,139 @@
+// Сценарій 1: акаунт (spec, критерії 1–3).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { RESERVED_NAMES } from "../../src/modules/users/index.js";
+import {
+  api,
+  login,
+  makeApp,
+  registerAndLogin,
+  SEED,
+  tableRows,
+} from "../helpers.js";
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+describe("users", () => {
+  let ctx;
+  before(async () => {
+    ctx = await makeApp();
+  });
+  after(() => ctx.app.close());
+
+  test("критерій 1: реєстрація створює користувача, у сховищі лише хеш пароля", async () => {
+    const password = "my-secret-password";
+    const res = await api(ctx.app, "POST", "/api/register", {
+      body: { name: "dave", password },
+    });
+    assert.equal(res.status, 201);
+    assert.deepEqual(Object.keys(res.body).sort(), ["id", "name"]);
+    assert.equal(res.body.name, "dave");
+
+    const row = tableRows(ctx.app, "users").find((u) => u.name === "dave");
+    assert.ok(row, "user row exists");
+    assert.notEqual(row.password_hash, password);
+    assert.ok(!row.password_hash.includes(password));
+    assert.ok(
+      !JSON.stringify(tableRows(ctx.app, "users")).includes(password),
+      "password is not stored anywhere in users",
+    );
+  });
+
+  test("критерій 2: токен з входу працює, після виходу — 401", async () => {
+    const token = await registerAndLogin(ctx.app, "erin");
+
+    assert.equal(
+      (await api(ctx.app, "GET", "/api/me/reviews", { token })).status,
+      200,
+    );
+    const created = await api(ctx.app, "POST", "/api/reviews", {
+      token,
+      body: { title_id: SEED.titles.dune },
+    });
+    assert.equal(created.status, 201);
+
+    const out = await api(ctx.app, "POST", "/api/logout", { token });
+    assert.equal(out.status, 204);
+
+    const again = await api(ctx.app, "GET", "/api/me/reviews", { token });
+    assert.equal(again.status, 401);
+    assert.equal(again.body.error, "unauthorized");
+    assert.equal(
+      (await api(ctx.app, "POST", "/api/logout", { token })).status,
+      401,
+    );
+  });
+
+  test("критерій 2: без токена чи з вигаданим токеном — 401", async () => {
+    assert.equal((await api(ctx.app, "GET", "/api/me/reviews")).status, 401);
+    assert.equal(
+      (await api(ctx.app, "GET", "/api/me/reviews", { token: "nope" })).status,
+      401,
+    );
+  });
+
+  test("критерій 2: прострочений токен — 401", async () => {
+    const { app, clock } = await makeApp();
+    try {
+      const token = await login(app, "alice");
+      clock.advance(WEEK_MS - 1);
+      assert.equal(
+        (await api(app, "GET", "/api/me/reviews", { token })).status,
+        200,
+      );
+      clock.advance(1);
+      assert.equal(
+        (await api(app, "GET", "/api/me/reviews", { token })).status,
+        401,
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
+  test("критерій 2: неправильний пароль чи невідоме ім'я — 401", async () => {
+    for (const body of [
+      { name: "alice", password: "wrong" },
+      { name: "nobody", password: "whatever" },
+    ]) {
+      const res = await api(ctx.app, "POST", "/api/login", { body });
+      assert.equal(res.status, 401);
+    }
+  });
+
+  for (const name of RESERVED_NAMES) {
+    test(`критерій 3: зарезервоване ім'я "${name}" — 400`, async () => {
+      const res = await api(ctx.app, "POST", "/api/register", {
+        body: { name, password: "secret-pass" },
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, "bad_request");
+    });
+  }
+
+  test("критерій 3: зарезервоване ім'я в іншому регістрі (Admin) — 400", async () => {
+    const res = await api(ctx.app, "POST", "/api/register", {
+      body: { name: "Admin", password: "secret-pass" },
+    });
+    assert.equal(res.status, 400);
+  });
+
+  test("критерій 3: ім'я, що відрізняється лише регістром (Bob / bob), — 409", async () => {
+    const before = tableRows(ctx.app, "users").length;
+    const res = await api(ctx.app, "POST", "/api/register", {
+      body: { name: "Bob", password: "secret-pass" },
+    });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error, "conflict");
+    assert.equal(tableRows(ctx.app, "users").length, before);
+  });
+
+  test("ім'я поза форматом (2 символи, кирилиця, 21 символ) — 400", async () => {
+    for (const name of ["ab", "кирило", "a".repeat(21), "with space"]) {
+      const res = await api(ctx.app, "POST", "/api/register", {
+        body: { name, password: "secret-pass" },
+      });
+      assert.equal(res.status, 400, name);
+    }
+  });
+});
