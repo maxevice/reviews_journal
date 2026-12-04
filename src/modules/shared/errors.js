@@ -1,0 +1,115 @@
+// Помилки застосунку й один глобальний обробник (spec, розділ 5; Т2).
+// Маршрути й сервіси лише кидають помилки; HTTP-відповідь формує тільки `errorHandler`.
+
+export class AppError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = "AppError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message) {
+    super(400, "bad_request", message);
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  constructor(message = "Authentication required") {
+    super(401, "unauthorized", message);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "Forbidden") {
+    super(403, "forbidden", message);
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(message = "Not found") {
+    super(404, "not_found", message);
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(message) {
+    super(409, "conflict", message);
+  }
+}
+
+/** Зовнішнє джерело відповіло некоректно (Т5). */
+export class BadGatewayError extends AppError {
+  constructor(message = "External source returned an invalid response") {
+    super(502, "bad_gateway", message);
+  }
+}
+
+/** Зовнішнє джерело недоступне (Т5). */
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "External source is unavailable") {
+    super(503, "service_unavailable", message);
+  }
+}
+
+// Коди для помилок самого Fastify (неправильний JSON, завеликий запит тощо).
+const CODE_BY_STATUS = {
+  400: "bad_request",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  405: "method_not_allowed",
+  409: "conflict",
+  413: "payload_too_large",
+  415: "unsupported_media_type",
+};
+
+function describe(err) {
+  if (err instanceof AppError) {
+    return { status: err.status, error: err.code, message: err.message };
+  }
+  if (err.validation) {
+    return { status: 400, error: "bad_request", message: err.message };
+  }
+  const status = err.statusCode;
+  if (Number.isInteger(status) && status >= 400 && status < 500) {
+    return {
+      status,
+      error: CODE_BY_STATUS[status] ?? "bad_request",
+      message: err.message,
+    };
+  }
+  return null;
+}
+
+/** Глобальний обробник: `{ error, message, bp }`; неочікувана помилка — 500 без деталей. */
+export function errorHandler(err, request, reply) {
+  const known = describe(err);
+  if (known && known.status < 500) {
+    request.log.info(
+      { status: known.status, error: known.error, message: known.message },
+      "request failed",
+    );
+  } else {
+    request.log.error({ err }, "request failed");
+  }
+  const body = known ?? {
+    status: 500,
+    error: "internal_error",
+    message: "Internal Server Error",
+  };
+  return reply
+    .status(body.status)
+    .send({ error: body.error, message: body.message, bp: request.id });
+}
+
+/** Невідома адреса — 404 у тому самому форматі. */
+export function notFoundHandler(request, reply) {
+  return reply.status(404).send({
+    error: "not_found",
+    message: `Route ${request.method} ${request.url} not found`,
+    bp: request.id,
+  });
+}
