@@ -58,6 +58,17 @@ const NODE_GLOBALS = Object.fromEntries(
   ].map((name) => [name, "readonly"]),
 );
 
+// `node:sqlite` імпортують лише репозиторії й `shared/db` (docs/architecture.md, ADR 0013).
+const SQLITE_ALLOWED = (name) =>
+  name === "shared"
+    ? ["src/modules/shared/db.js"]
+    : [`src/modules/${name}/repository.js`];
+const SQLITE_IMPORT = {
+  name: "node:sqlite",
+  message:
+    "`node:sqlite` імпортують лише репозиторії й `shared/db` (docs/architecture.md, ADR 0013).",
+};
+
 function rulesForModule(name) {
   const allowed = name === "shared" ? [] : [...DEPENDS_ON[name], "shared"];
   const forbidden = MODULES.filter((m) => m !== name && !allowed.includes(m));
@@ -99,10 +110,24 @@ function rulesForModule(name) {
     });
   }
 
-  return {
-    files: [`src/modules/${name}/**/*.js`],
-    rules: { "no-restricted-imports": ["error", { paths, patterns }] },
-  };
+  const files = [`src/modules/${name}/**/*.js`];
+  const sqliteFiles = SQLITE_ALLOWED(name);
+  const withoutSqlite = paths.some((p) => p.name === "node:sqlite")
+    ? paths
+    : [...paths, SQLITE_IMPORT];
+  return [
+    {
+      files,
+      ignores: sqliteFiles,
+      rules: {
+        "no-restricted-imports": ["error", { paths: withoutSqlite, patterns }],
+      },
+    },
+    {
+      files: sqliteFiles,
+      rules: { "no-restricted-imports": ["error", { paths, patterns }] },
+    },
+  ];
 }
 
 export default [
@@ -127,6 +152,7 @@ export default [
       "no-restricted-imports": [
         "error",
         {
+          paths: [SQLITE_IMPORT],
           patterns: [
             {
               regex: `^\\./modules/[^/]+/(?!index\\.js$).+$`,
@@ -151,6 +177,7 @@ export default [
       "no-restricted-imports": [
         "error",
         {
+          paths: [SQLITE_IMPORT],
           patterns: [
             {
               regex: `^\\.(?!/app\\.js$|/modules/shared/index\\.js$)`,
@@ -162,5 +189,5 @@ export default [
       ],
     },
   },
-  ...MODULES.map(rulesForModule),
+  ...MODULES.flatMap(rulesForModule),
 ];
