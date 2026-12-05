@@ -18,13 +18,14 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(dir, { recursive: true, force: true });
+  // Якщо --test-name-pattern відфільтрував усі тести файлу, before не виконувався.
+  if (dir) await rm(dir, { recursive: true, force: true });
 });
 
 /** Запускає сервер з чистим оточенням: лише змінні, передані тестом. */
 function startServer(env) {
   const base = { ...process.env };
-  for (const key of ["DB_PATH", "PORT", "HOST"]) delete base[key];
+  for (const key of ["DB_PATH", "PORT", "HOST", "SEED"]) delete base[key];
   const child = spawn(process.execPath, [SERVER], {
     env: { ...base, ...env },
     stdio: ["ignore", "pipe", "pipe"],

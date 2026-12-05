@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 *.db
 *.sqlite
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
