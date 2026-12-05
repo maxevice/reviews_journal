@@ -342,6 +342,22 @@ describe("reviews", () => {
     assert.equal(patched.body.aspects[0].score, 1);
   });
 
+  test("критерій 15: символи рахуються як кодові точки Unicode (емодзі — одна)", async () => {
+    const token = await registerAndLogin(ctx.app, "emoji");
+    const smile = "😀"; // одна кодова точка, дві одиниці UTF-16
+    const ok = await api(ctx.app, "POST", "/api/reviews", {
+      token,
+      body: { title_id: SEED.titles.dune, text: smile.repeat(10_000) },
+    });
+    assert.equal(ok.status, 201);
+    assert.equal([...ok.body.text].length, 10_000);
+    const tooLong = await api(ctx.app, "POST", "/api/reviews", {
+      token,
+      body: { title_id: SEED.titles.arrival, text: smile.repeat(10_001) },
+    });
+    assert.equal(tooLong.status, 400);
+  });
+
   test("критерій 15: текст 10 000 символів приймається, 10 001 — 400", async () => {
     const token = await registerAndLogin(ctx.app, "dave");
     const ok = await api(ctx.app, "POST", "/api/reviews", {
