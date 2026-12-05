@@ -1,7 +1,7 @@
 // Публічний вхід модуля `shared`: конфіг, логер і контекст запиту, підключення до БД,
 // помилки, шкала оцінок (docs/architecture.md).
 export { loadConfig } from "./config.js";
-export { openDatabase } from "./db.js";
+export { openDatabase, migrateDatabase, createDb, sql } from "./db.js";
 export { createMemoryDb } from "./memory-db.js";
 export {
   ctx,

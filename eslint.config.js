@@ -24,7 +24,12 @@ const DEPENDS_ON = {
 };
 
 // Підключення до БД, яке `taste` не може імпортувати з `shared` (ADR 0004).
-const SHARED_DB_EXPORTS = ["openDatabase"];
+const SHARED_DB_EXPORTS = [
+  "openDatabase",
+  "migrateDatabase",
+  "createDb",
+  "sql",
+];
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

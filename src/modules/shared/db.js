@@ -1,16 +1,62 @@
+// Підключення до SQLite, міграції й обгортка, через яку йде кожен запит (ADR 0005, 0012–0014).
+// `node:sqlite` імпортують лише цей файл і репозиторії (docs/architecture.md).
+import { readdirSync, readFileSync } from "node:fs";
+import { performance } from "node:perf_hooks";
 import { DatabaseSync } from "node:sqlite";
+import { ctx } from "./context.js";
+import { ServiceUnavailableError } from "./errors.js";
 
-// Таймаут очікування блокування задано явно: за замовчуванням він нульовий,
-// а під час оновлення дві версії застосунку ділять один файл БД (ADR 0005).
+// Таймаут очікування блокування: під час оновлення дві версії застосунку
+// ділять один файл БД (ADR 0005; docs/er.md).
 const BUSY_TIMEOUT_MS = 5000;
 
+const MIGRATIONS_DIR = new URL("../../../migrations/", import.meta.url);
+const MIGRATION_FILE = /^(\d{4})-[a-z0-9-]+\.sql$/;
+
+const FRAGMENT = Symbol("sql");
+
 /**
- * Відкриває БД і одразу перевіряє її простим запитом,
- * щоб застосунок не стартував зламаним (ADR 0005).
+ * Tagged template для запитів (ADR 0013): текст стає підготовленим запитом із `?`,
+ * кожне `${…}` — параметром. Значення ніколи не вклеюються в текст.
+ * `${…}` з іншим `sql`-фрагментом вставляє його текст і параметри — так спільний
+ * перелік колонок пишеться один раз, без склеювання рядків.
+ * Пробіли й переноси рядків у тексті стискаються: так запит у лозі — один рядок.
+ * @returns {{ text: string, params: unknown[] }}
  */
-export function openDatabase(path) {
-  const db = new DatabaseSync(path, { timeout: BUSY_TIMEOUT_MS });
+export function sql(strings, ...values) {
+  let text = strings[0];
+  const params = [];
+  values.forEach((value, i) => {
+    if (value?.[FRAGMENT]) {
+      text += value.text;
+      params.push(...value.params);
+    } else {
+      text += "?";
+      params.push(value);
+    }
+    text += strings[i + 1];
+  });
+  return {
+    [FRAGMENT]: true,
+    text: text.replace(/\s+/g, " ").trim(),
+    params,
+  };
+}
+
+/**
+ * Відкриває БД, вмикає прагми з docs/er.md і перевіряє її простим запитом,
+ * щоб застосунок не стартував зламаним (ADR 0005).
+ * @param {string} path шлях до файлу або `:memory:`
+ * @param {{ busyTimeoutMs?: number }} [options]
+ */
+export function openDatabase(path, { busyTimeoutMs = BUSY_TIMEOUT_MS } = {}) {
+  const db = new DatabaseSync(path, { timeout: busyTimeoutMs });
   try {
+    db.exec(`
+      PRAGMA foreign_keys = ON;
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+    `);
     const row = db.prepare("SELECT 1 AS ok").get();
     if (row?.ok !== 1) {
       throw new Error("SELECT 1 returned an unexpected result");
@@ -22,4 +68,162 @@ export function openDatabase(path) {
     });
   }
   return db;
+}
+
+/** Міграції з `migrations/`: `[{ version, name, text }]` за зростанням номера. */
+function readMigrations() {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((name) => MIGRATION_FILE.test(name))
+    .sort()
+    .map((name, index) => {
+      const version = Number(MIGRATION_FILE.exec(name)[1]);
+      if (version !== index + 1) {
+        throw new Error(`Migration ${name}: expected number ${index + 1}`);
+      }
+      return {
+        version,
+        name,
+        text: readFileSync(new URL(name, MIGRATIONS_DIR), "utf8"),
+      };
+    });
+}
+
+/**
+ * Застосовує бракуючі міграції (ADR 0014): кожну у своїй транзакції разом зі збільшенням
+ * `PRAGMA user_version`. Схема, новіша за код, — помилка старту.
+ * @returns {string[]} назви застосованих міграцій
+ */
+export function migrateDatabase(db) {
+  const migrations = readMigrations();
+  const latest = migrations.length;
+  const current = db.prepare("PRAGMA user_version").get().user_version;
+  if (current > latest) {
+    throw new Error(
+      `Database schema version ${current} is newer than the code (${latest})`,
+    );
+  }
+  const applied = [];
+  for (const m of migrations.slice(current)) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec(m.text);
+      // PRAGMA не приймає параметрів; номер — ціле з назви файлу.
+      db.exec(`PRAGMA user_version = ${m.version}`);
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw new Error(`Migration ${m.name} failed: ${err.message}`, {
+        cause: err,
+      });
+    }
+    applied.push(m.name);
+  }
+  return applied;
+}
+
+const SQLITE_BUSY = 5;
+const SQLITE_LOCKED = 6;
+
+/** БД зайнята довше за busy_timeout — 503 (docs/errors.md). */
+function translate(err) {
+  const primary = (err.errcode ?? 0) & 0xff;
+  if (primary === SQLITE_BUSY || primary === SQLITE_LOCKED) {
+    return new ServiceUnavailableError("Database is busy");
+  }
+  return err;
+}
+
+const plain = (row) => (row === undefined ? null : { ...row });
+
+/**
+ * Обгортка над з'єднанням (ADR 0012): кожен запит логується з `bp` на рівні `debug` —
+ * текст без значень параметрів (паролі й токени в лог не потрапляють), результат,
+ * тривалість, помилка. Транзакції — тут же. Методів лише для тестів немає (docs/architecture.md).
+ * @param {DatabaseSync} database
+ */
+export function createDb(database) {
+  const statements = new Map();
+  let inTransaction = false;
+
+  function prepare(text) {
+    let statement = statements.get(text);
+    if (!statement) {
+      statement = database.prepare(text);
+      statements.set(text, statement);
+    }
+    return statement;
+  }
+
+  function execute(kind, query) {
+    const log = ctx().log;
+    const started = performance.now();
+    const ms = () => Math.round((performance.now() - started) * 1000) / 1000;
+    try {
+      const statement = prepare(query.text);
+      let result;
+      let summary;
+      if (kind === "run") {
+        const { changes, lastInsertRowid } = statement.run(...query.params);
+        result = { changes, lastInsertRowid };
+        summary = result;
+      } else if (kind === "get") {
+        result = plain(statement.get(...query.params));
+        summary = { rows: result ? 1 : 0 };
+      } else {
+        result = statement.all(...query.params).map(plain);
+        summary = { rows: result.length };
+      }
+      log.debug({ db: query.text, ...summary, ms: ms() }, "db query");
+      return result;
+    } catch (err) {
+      log.debug(
+        { db: query.text, err: err.message, ms: ms() },
+        "db query failed",
+      );
+      throw translate(err);
+    }
+  }
+
+  function control(text) {
+    ctx().log.debug({ db: text }, "db transaction");
+    database.exec(text);
+  }
+
+  return {
+    /** Один рядок або `null`. */
+    get: (query) => execute("get", query),
+    /** Усі рядки. */
+    all: (query) => execute("all", query),
+    /** Запис: `{ changes, lastInsertRowid }`. */
+    run: (query) => execute("run", query),
+
+    /**
+     * Атомарна група запитів одного репозиторію: за помилки — ROLLBACK.
+     * `BEGIN IMMEDIATE` одразу бере блокування на запис, щоб дві транзакції
+     * не впиралися одна в одну посередині. Вкладений виклик виконується в зовнішній.
+     */
+    transaction(fn) {
+      if (inTransaction) return fn();
+      try {
+        control("BEGIN IMMEDIATE");
+      } catch (err) {
+        throw translate(err);
+      }
+      inTransaction = true;
+      try {
+        const result = fn();
+        control("COMMIT");
+        return result;
+      } catch (err) {
+        if (database.isTransaction) control("ROLLBACK");
+        throw translate(err);
+      } finally {
+        inTransaction = false;
+      }
+    },
+
+    close() {
+      if (database.isOpen) database.close();
+    },
+  };
 }
