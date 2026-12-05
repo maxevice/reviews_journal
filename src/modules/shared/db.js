@@ -44,8 +44,20 @@ export function sql(strings, ...values) {
 }
 
 /**
- * Відкриває БД, вмикає прагми з docs/er.md і перевіряє її простим запитом,
- * щоб застосунок не стартував зламаним (ADR 0005).
+ * Функції, яких бракує SQLite (ADR 0013), — реєструються на кожному з'єднанні.
+ * `unicode_lower`: вбудована `lower()` зводить до нижнього регістру лише латиницю,
+ * тож порівняння назв без урахування регістру (docs/er.md) йде через `toLowerCase`.
+ * @param {DatabaseSync} db
+ */
+function registerFunctions(db) {
+  db.function("unicode_lower", { deterministic: true }, (value) =>
+    typeof value === "string" ? value.toLowerCase() : value,
+  );
+}
+
+/**
+ * Відкриває БД, вмикає прагми з docs/er.md, реєструє власні функції й перевіряє
+ * її простим запитом, щоб застосунок не стартував зламаним (ADR 0005).
  * @param {string} path шлях до файлу або `:memory:`
  * @param {{ busyTimeoutMs?: number }} [options]
  */
@@ -57,6 +69,7 @@ export function openDatabase(path, { busyTimeoutMs = BUSY_TIMEOUT_MS } = {}) {
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
     `);
+    registerFunctions(db);
     const row = db.prepare("SELECT 1 AS ok").get();
     if (row?.ok !== 1) {
       throw new Error("SELECT 1 returned an unexpected result");

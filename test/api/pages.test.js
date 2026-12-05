@@ -415,6 +415,58 @@ describe("pages", () => {
     }
   });
 
+  test("критерій 13: кириличні назви, що відрізняються лише регістром, — рівні, далі за id", async () => {
+    const film = (external_id, name) => ({
+      external_id,
+      type: "film",
+      name,
+      year: 2020,
+      poster_url: null,
+      description: null,
+      genres: [],
+    });
+    const source = createFakeSource({
+      titles: [
+        ...FAKE_SOURCE_TITLES,
+        film("film-cyr-lower", "яблуко"),
+        film("film-cyr-upper", "ЯБЛУКО"),
+        film("film-cyr-other", "абрикос"),
+      ],
+    });
+    const { app } = await makeApp({ seed: false, source });
+    try {
+      const token = await registerAndLogin(app, "cyrrater");
+      const idOf = {};
+      // Порядок імпорту задає id: «яблуко» < «ЯБЛУКО» < «абрикос».
+      for (const ext of [
+        "film-cyr-lower",
+        "film-cyr-upper",
+        "film-cyr-other",
+      ]) {
+        idOf[ext] = (await importTitle(app, token, ext)).id;
+        const r = await createReview(app, token, {
+          title_id: idOf[ext],
+          score: 5,
+          aspects: [{ aspect: "pacing", score: 6 }],
+        });
+        assert.equal((await publish(app, token, r.id)).status, 200);
+      }
+      const res = await api(app, "GET", "/api/rankings/pacing");
+      // Якби регістр кирилиці враховувався, «ЯБЛУКО» стояло б перед «абрикос»,
+      // а «яблуко» — після нього.
+      assert.deepEqual(
+        res.body.items.map((i) => [i.title.id, i.title.name]),
+        [
+          [idOf["film-cyr-other"], "абрикос"],
+          [idOf["film-cyr-lower"], "яблуко"], // та сама назва без регістру — менший id першим
+          [idOf["film-cyr-upper"], "ЯБЛУКО"],
+        ],
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
   test("сценарій 9: профіль — опубліковані рев'ю автора без оцінок аспектів, новіші перші, і профіль смаку", async () => {
     const res = await api(ctx.app, "GET", "/api/users/ALICE");
     assert.equal(res.status, 200);

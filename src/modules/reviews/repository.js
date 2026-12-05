@@ -233,7 +233,7 @@ export function createReviewsRepository(db) {
         JOIN review_titles rt ON rt.title_id = r.title_id
         WHERE ra.aspect = ${aspect} AND ra.score IS NOT NULL
         GROUP BY rt.title_id
-        ORDER BY avg_score DESC, lower(rt.name), rt.year, rt.title_id
+        ORDER BY avg_score DESC, unicode_lower(rt.name), rt.year, rt.title_id
         LIMIT ${limit} OFFSET ${offset}`);
       const { total } = db.get(sql`
         SELECT COUNT(DISTINCT r.title_id) AS total
