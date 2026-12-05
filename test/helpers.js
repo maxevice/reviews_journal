@@ -1,21 +1,23 @@
-// Спільне для тестів API (spec, розділ 6). Тести ті самі для етапів A і B (Т3).
+// Спільне для тестів API (spec, розділ 6). Тести ті самі для етапів A і B (Т3, ADR 0015):
+// на етапі B змінюється лише вибір сховища тут.
 import { buildApp } from "../src/app.js";
 import { createFakeSource } from "../src/modules/catalog/index.js";
 import {
-  createMemoryDb,
+  createDb,
+  ctx,
+  migrateDatabase,
+  openDatabase,
   runInProcessContext,
 } from "../src/modules/shared/index.js";
 
 /**
- * Єдина точка вибору реалізації репозиторіїв для тестів:
- * `REPOSITORIES=memory` (етап A, за замовчуванням) або `sqlite` (етап B).
+ * Робоча обгортка нової БД `:memory:` з усіма міграціями (ADR 0014, 0015):
+ * кожен тест отримує власну порожню БД.
  */
-export const REPOSITORIES = process.env.REPOSITORIES ?? "memory";
-
-/** Робоча обгортка сховища для обраної реалізації. */
-function createStorage(kind) {
-  if (kind === "memory") return createMemoryDb();
-  throw new Error(`Unknown repositories implementation "${kind}"`);
+export function createTestDatabase() {
+  const database = openDatabase(":memory:");
+  migrateDatabase(database);
+  return createDb(database);
 }
 
 const silentLogger = {
@@ -26,37 +28,46 @@ const silentLogger = {
   error() {},
 };
 
+const TABLE_NAME = /^[a-z_]+$/;
+
 /**
- * Тестова обгортка сховища (docs/architecture.md): робоча обгортка не має методів лише для тестів.
- * Додає імітацію збою (Т4), лічильник запитів (Т6) і читання таблиць (критерії 1, 4, 10).
+ * Тестова обгортка БД (docs/architecture.md): робоча обгортка не має методів лише для тестів.
+ * Додає імітацію збою (Т2, Т4), лічильник SQL-запитів (Т6) і читання таблиць
+ * (критерії 1, 4, 10). Тести підставляють її в `buildApp` замість робочої.
  */
 export function createTestStorage(inner) {
   let failWhen = null;
   let queries = 0;
+
+  function through(kind, query) {
+    queries += 1;
+    if (failWhen?.(query.text)) {
+      const err = new Error(`Injected failure: ${query.text}`);
+      ctx().log.debug({ db: query.text, err: err.message }, "db query failed");
+      throw err;
+    }
+    return inner[kind](query);
+  }
+
   return {
-    exec(sql, fn) {
-      queries += 1;
-      if (failWhen?.(sql)) {
-        // Збій усередині робочої обгортки: він логується з bp і відкочує транзакцію.
-        return inner.exec(sql, () => {
-          throw new Error(`Injected failure: ${sql}`);
-        });
-      }
-      return inner.exec(sql, fn);
-    },
+    get: (query) => through("get", query),
+    all: (query) => through("all", query),
+    run: (query) => through("run", query),
     transaction: (fn) => inner.transaction(fn),
     close: () => inner.close(),
-    /** Імітація збою: операції, для яких `predicate(sql)` істинний, падають. */
+    /** Імітація збою: запити, для тексту яких `predicate(text)` істинний, падають. */
     failOn(predicate) {
       failWhen = predicate;
     },
+    /** Кількість SQL-запитів (без BEGIN/COMMIT). */
     get queryCount() {
       return queries;
     },
-    /** Усі рядки таблиці; не рахується як запит і не логується. */
+    /** Усі рядки таблиці за порядком rowid; не рахується як запит і не логується. */
     rows(table) {
+      if (!TABLE_NAME.test(table)) throw new Error(`Bad table name "${table}"`);
       return runInProcessContext("test", silentLogger, () =>
-        inner.exec(`SELECT * FROM ${table}`, (t) => [...t.get(table).values()]),
+        inner.all({ text: `SELECT * FROM ${table}`, params: [] }),
       );
     },
   };
@@ -89,10 +100,9 @@ export async function makeApp({
 } = {}) {
   const clock = createTestClock();
   const logs = [];
-  const storage = createTestStorage(createStorage(REPOSITORIES));
+  const storage = createTestStorage(createTestDatabase());
   const app = buildApp({
-    repositories: REPOSITORIES,
-    storage,
+    db: storage,
     source,
     clock,
     seed,

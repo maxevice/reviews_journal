@@ -8,15 +8,16 @@ import {
   NotFoundError,
   ValidationError,
 } from "../shared/index.js";
-import { ASPECTS, aspectAppliesTo } from "./aspects.js";
+import { aspectAppliesTo } from "./aspects.js";
 
-const ASPECT_BY_KEY = new Map(ASPECTS.map((a) => [a.key, a]));
-
-/** Перевіряє аспекти щодо типу тайтлу; повертає `[{ aspect, score, comment }]`. */
-function normalizeAspects(input, titleType) {
+/**
+ * Перевіряє аспекти щодо довідника й типу тайтлу; повертає `[{ aspect, score, comment }]`.
+ * @param {Map<string, { applies_to: string }>} known довідник аспектів
+ */
+function normalizeAspects(input, titleType, known) {
   const seen = new Set();
   return input.map(({ aspect, score = null, comment = null }) => {
-    const def = ASPECT_BY_KEY.get(aspect);
+    const def = known.get(aspect);
     // docs/errors.md: посилання в тілі на неіснуючий аспект — 400, не 404.
     if (!def) throw new ValidationError(`Unknown aspect "${aspect}"`);
     if (!aspectAppliesTo(def, titleType)) {
@@ -36,14 +37,18 @@ function normalizeAspects(input, titleType) {
 const has = (obj, key) => Object.hasOwn(obj, key);
 
 export function createReviewsService({ repo, catalog, clock }) {
-  /** Рев'ю поточного користувача: 404, якщо немає; 403, якщо чуже. */
-  async function ownReview(id) {
-    const review = await repo.getReview(id);
+  /** 404, якщо рев'ю немає; 403, якщо чуже. */
+  function assertOwn(review, id) {
     if (!review) throw new NotFoundError(`Review ${id} not found`);
     if (review.author_id !== ctx().user.id) {
       throw new ForbiddenError("Only the author can change this review");
     }
     return review;
+  }
+
+  /** Рев'ю поточного користувача без аспектів — для перевірки й злиття змін. */
+  async function ownReview(id) {
+    return assertOwn(await repo.findReview(id), id);
   }
 
   return {
@@ -58,9 +63,11 @@ export function createReviewsService({ repo, catalog, clock }) {
       const title = await catalog.getTitle(titleId);
       // docs/errors.md: посилання в тілі на неіснуючий тайтл — 400, не 404.
       if (!title) throw new ValidationError(`Unknown title ${titleId}`);
-      const normalized = normalizeAspects(aspects, title.type).filter(
-        (a) => a.score !== null || a.comment !== null,
-      );
+      const normalized = normalizeAspects(
+        aspects,
+        title.type,
+        await repo.aspects(),
+      ).filter((a) => a.score !== null || a.comment !== null);
       const id = await repo.createReview({
         authorId: user.id,
         authorName: user.name,
@@ -130,15 +137,20 @@ export function createReviewsService({ repo, catalog, clock }) {
         }
         next.rewatch_comment = null; // зняття прапорця видаляє коментар
       }
-      const aspects = normalizeAspects(patch.aspects ?? [], review.title.type);
+      const aspects = normalizeAspects(
+        patch.aspects ?? [],
+        review.title.type,
+        await repo.aspects(),
+      );
       await repo.updateReview(id, next, aspects, clock.now().toISOString());
       return repo.getReview(id);
     },
 
     /** Видалення назавжди разом з оцінками аспектів (сценарій 6). */
     async remove(id) {
-      await ownReview(id);
-      await repo.deleteReview(id);
+      // Умовний DELETE (як публікація в docs/er.md): причину нуля змін з'ясовує SELECT.
+      const deleted = await repo.deleteReview(id, ctx().user.id);
+      if (deleted === 0) assertOwn(await repo.findReview(id), id);
     },
 
     /** Власні рев'ю разом із чернетками. */

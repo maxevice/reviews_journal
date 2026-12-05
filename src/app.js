@@ -1,7 +1,7 @@
 import Fastify, { LogController } from "fastify";
 import {
   catalogRoutes,
-  createCatalogMemoryRepository,
+  createCatalogRepository,
   createCatalogService,
   createFakeSource,
   SEED_TITLES,
@@ -9,13 +9,12 @@ import {
 import { createPagesService, pagesRoutes } from "./modules/pages/index.js";
 import { createRankingsService } from "./modules/rankings/index.js";
 import {
-  createReviewsMemoryRepository,
+  createReviewsRepository,
   createReviewsService,
   reviewsRoutes,
   SEED_REVIEWS,
 } from "./modules/reviews/index.js";
 import {
-  createMemoryDb,
   ctx,
   errorHandler,
   genRequestId,
@@ -28,27 +27,23 @@ import {
 import { createTasteService } from "./modules/taste/index.js";
 import {
   createAuthenticate,
-  createUsersMemoryRepository,
+  createUsersRepository,
   createUsersService,
   SEED_USERS,
   usersRoutes,
 } from "./modules/users/index.js";
 
 /**
- * Єдина точка вибору реалізації репозиторіїв (ADR 0012).
- * Етап A — "memory"; етап B додає сюди "sqlite", маршрути й сервіси не змінюються.
- * `storage` — обгортка сховища, через яку йдуть усі операції (логування з `bp`, транзакції);
+ * Єдина точка створення репозиторіїв (ADR 0012, 0015): усі — на SQLite.
+ * `db` — обгортка БД з `shared`, через яку йде кожен запит (логування з `bp`, транзакції);
  * тести підставляють свою обгортку з методами лише для тестів (docs/architecture.md).
  */
-function createRepositories(kind, storage) {
-  if (kind === "memory") {
-    return {
-      users: createUsersMemoryRepository(storage),
-      catalog: createCatalogMemoryRepository(storage),
-      reviews: createReviewsMemoryRepository(storage),
-    };
-  }
-  throw new Error(`Unknown repositories implementation "${kind}"`);
+function createRepositories(db) {
+  return {
+    users: createUsersRepository(db),
+    catalog: createCatalogRepository(db),
+    reviews: createReviewsRepository(db),
+  };
 }
 
 /**
@@ -83,24 +78,21 @@ async function loadSeed({ users, catalog, reviews }) {
 /**
  * Складає застосунок без запуску сервера.
  * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} [options.db] БД; на етапі A лише закривається разом із застосунком
- * @param {{ exec: Function, transaction: Function, close: Function }} [options.storage]
- *   обгортка сховища для репозиторіїв; за замовчуванням — нове сховище в пам'яті
+ * @param {ReturnType<typeof import('./modules/shared/index.js').createDb>} options.db
+ *   обгортка БД з застосованими міграціями; закривається разом із застосунком
  * @param {boolean | object} [options.logger]
- * @param {"memory"} [options.repositories] реалізація репозиторіїв
  * @param {object} [options.source] адаптер зовнішнього джерела (ADR 0011)
  * @param {{ now(): Date }} [options.clock]
  * @param {boolean} [options.seed] завантажити початкові дані (лише явно й лише в порожню БД)
  */
 export function buildApp({
   db,
-  storage = createMemoryDb(),
   logger = true,
-  repositories = "memory",
   source = createFakeSource(),
   clock = systemClock,
   seed = false,
 } = {}) {
+  if (!db) throw new Error("buildApp: db is required");
   const app = Fastify({
     logger,
     genReqId: genRequestId,
@@ -110,7 +102,7 @@ export function buildApp({
     ajv: { customOptions: { removeAdditional: false } },
   });
 
-  const repos = createRepositories(repositories, storage);
+  const repos = createRepositories(db);
 
   const users = createUsersService({ repo: repos.users, clock });
   const catalog = createCatalogService({ repo: repos.catalog, source, clock });
@@ -148,15 +140,14 @@ export function buildApp({
   app.register(pagesRoutes({ service: pages }));
 
   app.addHook("onReady", async () => {
-    await runInProcessContext("startup", app.log, async () => {
-      repos.reviews.init();
-      if (seed) await loadSeed({ users, catalog, reviews });
-    });
+    if (!seed) return;
+    await runInProcessContext("startup", app.log, () =>
+      loadSeed({ users, catalog, reviews }),
+    );
   });
 
   app.addHook("onClose", async () => {
-    storage.close();
-    db?.close();
+    db.close();
   });
 
   return app;

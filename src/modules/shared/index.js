@@ -2,7 +2,6 @@
 // помилки, шкала оцінок (docs/architecture.md).
 export { loadConfig } from "./config.js";
 export { openDatabase, migrateDatabase, createDb, sql } from "./db.js";
-export { createMemoryDb } from "./memory-db.js";
 export {
   ctx,
   runInRequestContext,

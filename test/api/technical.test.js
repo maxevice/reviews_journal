@@ -129,7 +129,7 @@ describe("technical", () => {
   });
 
   test("Т2: неочікувана помилка — 500 { error, message, bp } без стеку й деталей", async () => {
-    ctx.storage.failOn((sql) => sql.startsWith("SELECT titles"));
+    ctx.storage.failOn((sql) => sql.includes("FROM titles"));
     ctx.logs.length = 0;
     const res = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
     assert.equal(res.status, 500);
@@ -217,18 +217,10 @@ describe("technical", () => {
     assert.deepEqual(tableRows(ctx.app, "review_aspects"), aspectsBefore);
   });
 
-  test(
-    "Т6: сторінка тайтлу робить не більше 3 запитів до БД",
-    {
-      skip:
-        "Етап B: критерій стосується запитів до SQLite. На етапі A сховище в пам'яті " +
-        "рахує власні операції, а не SQL-запити, тож результат нічого не доводить.",
-    },
-    async () => {
-      const before = ctx.storage.queryCount;
-      const res = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
-      assert.equal(res.status, 200);
-      assert.ok(ctx.storage.queryCount - before <= 3);
-    },
-  );
+  test("Т6: сторінка тайтлу робить не більше 3 запитів до БД", async () => {
+    const before = ctx.storage.queryCount;
+    const res = await api(ctx.app, "GET", `/api/titles/${SEED.titles.dune}`);
+    assert.equal(res.status, 200);
+    assert.ok(ctx.storage.queryCount - before <= 3);
+  });
 });

@@ -1,9 +1,17 @@
-// Початкові дані: лише за явним прапорцем і лише в порожню БД (docs/architecture.md).
+// Початкові дані: лише за явним прапорцем і лише в порожню БД (docs/architecture.md; Т7).
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, test } from "node:test";
 import { buildApp } from "../src/app.js";
-import { createMemoryDb, loadConfig } from "../src/modules/shared/index.js";
-import { api, createTestStorage } from "./helpers.js";
+import {
+  createDb,
+  loadConfig,
+  migrateDatabase,
+  openDatabase,
+} from "../src/modules/shared/index.js";
+import { api, createTestDatabase, createTestStorage } from "./helpers.js";
 
 async function start(options) {
   const app = buildApp({ logger: false, ...options });
@@ -11,10 +19,17 @@ async function start(options) {
   return app;
 }
 
+/** З'єднання з файлом БД, як у src/server.js. */
+function openFile(file) {
+  const database = openDatabase(file);
+  migrateDatabase(database);
+  return createTestStorage(createDb(database));
+}
+
 describe("seed", () => {
   test("Т7: без прапорця сервер стартує порожнім", async () => {
-    const storage = createTestStorage(createMemoryDb());
-    const app = await start({ storage });
+    const storage = createTestStorage(createTestDatabase());
+    const app = await start({ db: storage });
     try {
       assert.deepEqual(storage.rows("users"), []);
       assert.deepEqual(storage.rows("titles"), []);
@@ -28,21 +43,27 @@ describe("seed", () => {
   });
 
   test("Т7: з прапорцем початкові дані завантажуються лише в порожню БД", async () => {
-    const inner = createMemoryDb();
-    const storage = createTestStorage(inner);
-    const first = await start({ storage, seed: true });
-    const users = storage.rows("users").length;
-    const reviews = storage.rows("reviews").length;
-    assert.ok(users > 0 && reviews > 0);
-    await first.close();
-
-    // Те саме сховище, вже не порожнє: повторний старт нічого не додає й не падає.
-    const second = await start({ storage, seed: true });
+    const dir = await mkdtemp(path.join(tmpdir(), "reviews-journal-seed-"));
+    const file = path.join(dir, "seed.sqlite");
     try {
-      assert.equal(storage.rows("users").length, users);
-      assert.equal(storage.rows("reviews").length, reviews);
+      const first = openFile(file);
+      const app1 = await start({ db: first, seed: true });
+      const users = first.rows("users").length;
+      const reviews = first.rows("reviews").length;
+      assert.ok(users > 0 && reviews > 0);
+      await app1.close();
+
+      // Перезапуск на тому самому файлі, вже не порожньому: нічого не додається й не падає.
+      const second = openFile(file);
+      const app2 = await start({ db: second, seed: true });
+      try {
+        assert.equal(second.rows("users").length, users);
+        assert.equal(second.rows("reviews").length, reviews);
+      } finally {
+        await app2.close();
+      }
     } finally {
-      await second.close();
+      await rm(dir, { recursive: true, force: true });
     }
   });
 
