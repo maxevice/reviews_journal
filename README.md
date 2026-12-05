@@ -79,6 +79,15 @@ curl http://127.0.0.1:3000/api/users/alice
 | `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1                  | pre-push   |
 | `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок            | pre-push   |
 
+Тест кожного критерію `spec.md` (розділ 6) названо з його номера. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
+
+```bash
+node --test --test-name-pattern="критерій 13:" "test/**/*.test.js"
+node --test --test-name-pattern="Т4:" "test/**/*.test.js"
+```
+
+Т3 перевіряється не одним прогоном, а порівнянням етапів: `git checkout 3b0044c && npm test` і `git diff --stat 3b0044c..HEAD -- test/api/`.
+
 Межі модулів (хто кого може імпортувати) і правило «`node:sqlite` лише в репозиторіях і `shared/db`» задано в [`eslint.config.js`](eslint.config.js) за [`docs/architecture.md`](docs/architecture.md).
 
 ## Документація
