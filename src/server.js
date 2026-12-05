@@ -16,6 +16,7 @@ try {
   const database = openDatabase(config.dbPath);
   const app = buildApp({
     db: createDb(database),
+    logger: { level: config.logLevel },
     seed: config.seed,
   });
   // Міграції — до прийому запитів, зі своїм bp `startup-<uuid>` (ADR 0012, 0014).
