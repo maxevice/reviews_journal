@@ -18,7 +18,8 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(dir, { recursive: true, force: true });
+  // Якщо --test-name-pattern відфільтрував усі тести файлу, before не виконувався.
+  if (dir) await rm(dir, { recursive: true, force: true });
 });
 
 /** Запускає сервер з чистим оточенням: лише змінні, передані тестом. */

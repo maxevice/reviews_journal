@@ -19,7 +19,8 @@ before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "reviews-journal-db-"));
 });
 after(async () => {
-  await rm(dir, { recursive: true, force: true });
+  // Якщо --test-name-pattern відфільтрував усі тести файлу, before не виконувався.
+  if (dir) await rm(dir, { recursive: true, force: true });
 });
 
 const pragma = (db, name) =>
