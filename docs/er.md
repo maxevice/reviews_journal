@@ -27,6 +27,8 @@ SQL до таблиць модуля пише лише репозиторій ц
 
 ## Схема
 
+Кожне з'єднання вмикає `PRAGMA foreign_keys = ON` (без неї не працюють зовнішні ключі й каскадне видалення), `journal_mode = WAL`, `synchronous = NORMAL` і `busy_timeout = 5000` мс.
+
 ```sql
 -- users
 CREATE TABLE users (
