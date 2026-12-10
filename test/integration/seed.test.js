@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { buildApp } from "../../src/app.js";
-import { loadConfig } from "../../src/modules/shared/index.js";
+import {
+  loadConfig,
+  migrateDatabase,
+  openDatabase,
+} from "../../src/modules/shared/index.js";
 import { api } from "../helpers.js";
 import { openMigratedFile, useTempDir } from "./temp-db.js";
 
@@ -71,6 +75,29 @@ describe("seed", () => {
       assert.deepEqual(second.rows("titles"), []);
     } finally {
       await app2.close();
+    }
+  });
+
+  test("Т7: БД, де є лише тайтл (користувачів немає), — не порожня, початкові дані не завантажуються", async () => {
+    const file = temp.file("title-only.sqlite");
+    // Без користувачів тайтл через API не додати: його пише інша версія застосунку.
+    const database = openDatabase(file);
+    migrateDatabase(database);
+    database.exec(`
+      INSERT INTO titles (source, external_id, type, name, created_at)
+      VALUES ('static', 'film-solaris-1972', 'film', 'Solaris', '2026-01-01T00:00:00.000Z')`);
+    database.close();
+
+    const storage = openMigratedFile(file);
+    const app = await start({ db: storage, seed: true });
+    try {
+      assert.deepEqual(storage.rows("users"), []);
+      assert.deepEqual(
+        storage.rows("titles").map((t) => t.name),
+        ["Solaris"],
+      );
+    } finally {
+      await app.close();
     }
   });
 
