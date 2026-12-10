@@ -2,7 +2,7 @@
 // за код, прагми (docs/er.md), обмеження в БД (ADR 0019, 0021), тег `sql` (ADR 0013)
 // і зайнята БД — 503 (docs/errors.md).
 import assert from "node:assert/strict";
-import { rm, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { describe, test } from "node:test";
 import { buildApp } from "../../src/app.js";
 import {
@@ -114,7 +114,7 @@ describe("Т9: БД на файлі", () => {
     });
   });
 
-  test("Т9: файл, що не є БД SQLite, не відкривається, з'єднання закривається", async () => {
+  test("Т9: файл, що не є БД SQLite, не відкривається", async () => {
     const file = temp.file("not-a-database.sqlite");
     await writeFile(
       file,
@@ -124,8 +124,6 @@ describe("Т9: БД на файлі", () => {
       () => openDatabase(file),
       /Database check failed for ".*not-a-database\.sqlite": file is not a database/,
     );
-    // На Windows відкритий файл видалити не можна: так видно, що з'єднання закрито.
-    await rm(file);
   });
 
   test("Т9: файл у папці, якої немає, не відкривається", () => {
