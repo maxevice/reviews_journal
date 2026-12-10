@@ -19,6 +19,7 @@ export {
   BadGatewayError,
   ServiceUnavailableError,
   errorHandler,
+  frameworkErrorHandler,
   notFoundHandler,
 } from "./errors.js";
 export {

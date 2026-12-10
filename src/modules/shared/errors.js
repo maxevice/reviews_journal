@@ -106,6 +106,15 @@ export function errorHandler(err, request, reply) {
     .send({ error: body.error, message: body.message, bp: request.id });
 }
 
+/**
+ * Адреса, яку Fastify відхиляє ще до маршруту (зламане %-кодування, параметр довший
+ * за `maxParamLength`), — некоректна адреса: 400 bad_request у тому самому форматі
+ * (docs/errors.md). Без цього обробника Fastify відповідає власним форматом без `bp`.
+ */
+export function frameworkErrorHandler(err, request, reply) {
+  return errorHandler(new ValidationError(err.message), request, reply);
+}
+
 /** Невідома адреса — 404 у тому самому форматі. */
 export function notFoundHandler(request, reply) {
   return reply.status(404).send({

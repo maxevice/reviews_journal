@@ -61,6 +61,27 @@ describe("validation", () => {
       assert.equal(missing.status, 404);
     });
 
+    test("Т2: дуже довгий параметр чи зламане кодування адреси — теж 400 bad_request у форматі { error, message, bp }", async () => {
+      // Fastify відхиляє їх ще до маршруту (параметр довший за 100 символів — 414, зламаний
+      // %-код — 400), і без обробника — власним форматом без bp.
+      for (const url of [
+        `/api/users/${"a".repeat(101)}`,
+        `/api/rankings/${"a".repeat(101)}`,
+        `/api/titles/${"1".repeat(101)}`,
+        "/api/titles/%E0%A4%A",
+        "/api/users/%zz",
+      ]) {
+        const res = await api(ctx.app, "GET", url);
+        assertBadRequest(res, url.slice(0, 30));
+        assert.deepEqual(Object.keys(res.body).sort(), [
+          "bp",
+          "error",
+          "message",
+        ]);
+        assert.match(res.body.bp, /^[0-9a-f-]{36}$/);
+      }
+    });
+
     test("id рев'ю — не ціле число від 1: публікація, зміна, видалення", async () => {
       const token = await login(ctx.app, "carol");
       const before = tableRows(ctx.app, "reviews");

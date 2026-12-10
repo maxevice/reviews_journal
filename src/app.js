@@ -17,6 +17,7 @@ import {
 import {
   ctx,
   errorHandler,
+  frameworkErrorHandler,
   genRequestId,
   createRequestLogger,
   notFoundHandler,
@@ -100,6 +101,8 @@ export function buildApp({
     logController: new LogController({ requestIdLogLabel: "bp" }),
     // Невідомі поля відхиляються з 400, а не відкидаються мовчки.
     ajv: { customOptions: { removeAdditional: false } },
+    // Зламана адреса чи задовгий параметр — 400 у форматі docs/errors.md, а не формат Fastify.
+    frameworkErrors: frameworkErrorHandler,
   });
 
   // docs/errors.md: тіло не JSON — 415. Fastify типово розбирає ще й text/plain.
