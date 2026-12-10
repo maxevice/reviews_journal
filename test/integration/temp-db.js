@@ -8,6 +8,7 @@ import {
   createDb,
   migrateDatabase,
   openDatabase,
+  runInProcessContext,
 } from "../../src/modules/shared/index.js";
 import { createTestStorage } from "../helpers.js";
 
@@ -37,4 +38,17 @@ export function openMigratedFile(file, options) {
   const database = openDatabase(file, options);
   migrateDatabase(database);
   return createTestStorage(createDb(database));
+}
+
+const silentLogger = {
+  child: () => silentLogger,
+  debug() {},
+  info() {},
+  warn() {},
+  error() {},
+};
+
+/** Виконує `fn` у контексті процесу, як старт застосунку: обгортка БД логує через `ctx()`. */
+export function inProcessContext(fn) {
+  return runInProcessContext("test", silentLogger, fn);
 }
