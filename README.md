@@ -108,7 +108,7 @@ npm run test:all
 npm run mutation
 ```
 
-Stryker з tap-runner ([ADR 0022](adr/0022-mutation-testing-stryker.md)), конфігурація — [`stryker.config.json`](stryker.config.json). Мутує весь `src/` і проганяє `test/unit`, `test/integration`, `test/api`; E2E і smoke не проганяє, бо мутант вмикається лише в процесі тестів. Команда падає, якщо mutation score нижчий за поріг `thresholds.break`. Звіт — `reports/mutation/mutation.html` (і `.json`), у git не потрапляє. Прогін довгий, у hooks його немає ([`standards/checks.md`](standards/checks.md), № 7).
+Stryker з tap-runner ([ADR 0022](adr/0022-mutation-testing-stryker.md)), конфігурація — [`stryker.config.json`](stryker.config.json). Мутує весь `src/` і проганяє `test/unit`, `test/integration`, `test/api`; E2E і smoke не проганяє, бо мутант вмикається лише в процесі тестів. Команда падає, якщо mutation score нижчий за поріг `thresholds.break`. Звіт — `reports/mutation/mutation.html` (і `.json`), у git не потрапляє. `timeoutFactor` = 3: тести, що покривають мутанта, tap-runner запускає по черзі, і з типовим 1,5 повільно вбиті й навіть вижилі мутанти записувались як таймаути. Прогін довгий (~30 хв на 12 логічних ядрах), у hooks його немає ([`standards/checks.md`](standards/checks.md), № 7).
 
 ### Окремий критерій
 
