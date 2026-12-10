@@ -71,6 +71,19 @@ describe("review rules", () => {
     });
   });
 
+  test("критерій 9: коментар повторного перегляду в чернетці, навіть без rewatch, — 400 rewatch_not_allowed", async () => {
+    const token = await login(ctx.app, "carol");
+    const id = SEED.reviews.carolDuneDraft;
+    const before = await myReviews(ctx.app, token);
+    const res = await api(ctx.app, "PATCH", `/api/reviews/${id}`, {
+      token,
+      body: { rewatch_comment: "again" },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "rewatch_not_allowed");
+    assert.deepEqual(await myReviews(ctx.app, token), before);
+  });
+
   test("rewatch_comment: null без rewatch в опублікованому рев'ю — не помилка", async () => {
     const token = await login(ctx.app, "bob");
     const id = SEED.reviews.bobDune;
