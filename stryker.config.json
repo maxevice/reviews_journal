@@ -10,6 +10,7 @@
     ]
   },
   "coverageAnalysis": "perTest",
+  "timeoutFactor": 3,
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": {
     "fileName": "reports/mutation/mutation.html"
