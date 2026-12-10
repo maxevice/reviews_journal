@@ -8,3 +8,5 @@ node_modules/
 *.db-shm
 *.sqlite-wal
 *.sqlite-shm
+reports/
+.stryker-tmp/

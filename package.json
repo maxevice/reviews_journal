@@ -23,12 +23,15 @@
     "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
     "test:all": "npm run test:unit && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-branches=96 \"test/**/*.test.js\"",
     "test": "npm run test:all",
+    "mutation": "stryker run",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "fastify": "5.12.7"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "eslint": "10.13.0",
     "prettier": "3.9.10"
   }
