@@ -166,7 +166,7 @@ describe("Т8: профіль смаку (docs/taste-profile.md)", () => {
           name: "Акторська гра",
           n: 3,
           r: null,
-          small_sample: false,
+          small_sample: null,
           explanation: INSUFFICIENT,
         },
         {
@@ -174,7 +174,7 @@ describe("Т8: профіль смаку (docs/taste-profile.md)", () => {
           name: "Сюжет",
           n: 2,
           r: null,
-          small_sample: false,
+          small_sample: null,
           explanation: INSUFFICIENT,
         },
       ]);
@@ -284,17 +284,20 @@ describe("Т8: профіль смаку (docs/taste-profile.md)", () => {
       assert.deepEqual(order([...input].reverse()), expected);
     });
 
-    test("назви порівнюються за алфавітом, а не за кодами символів", () => {
+    test("назви порівнюються за українською абеткою, а не за кодами символів — і для «недостатньо даних»", () => {
       // Кодові точки: «Ґ» (U+0490) і «І» (U+0406) не там, де в абетці.
       const profile = computeTasteProfile([
         ...pairs("d", "Дія", [1, 2, 3], [1, 2, 3]),
         ...pairs("g", "Ґанок", [1, 2, 3], [1, 2, 3]),
         ...pairs("i", "Інтрига", [1, 2, 3], [1, 2, 3]),
         ...pairs("v", "Вага", [1, 2, 3], [1, 2, 3]),
+        ...pairs("i2", "Іскра", [1, 2], [1, 2]),
+        ...pairs("g2", "Ґудзик", [1, 2], [1, 2]),
+        ...pairs("d2", "Дим", [1, 2], [1, 2]),
       ]);
       assert.deepEqual(
         profile.map((p) => p.name),
-        ["Вага", "Ґанок", "Дія", "Інтрига"],
+        ["Вага", "Ґанок", "Дія", "Інтрига", "Ґудзик", "Дим", "Іскра"],
       );
     });
   });

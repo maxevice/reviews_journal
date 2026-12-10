@@ -79,7 +79,7 @@ export function computeTasteProfile(pairs) {
         name: e.name,
         n,
         r: null,
-        small_sample: false,
+        small_sample: null,
         explanation: INSUFFICIENT,
       };
     }

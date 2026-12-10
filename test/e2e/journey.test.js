@@ -212,7 +212,7 @@ describe("Т10: E2E", () => {
           name: "Акторська гра",
           n: 1,
           r: null,
-          small_sample: false,
+          small_sample: null,
           explanation: "недостатньо даних",
         },
       ]);
