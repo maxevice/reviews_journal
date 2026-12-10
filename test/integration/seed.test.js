@@ -51,6 +51,29 @@ describe("seed", () => {
     }
   });
 
+  test("Т7: БД, де є лише користувач (каталог порожній), — не порожня, початкові дані не завантажуються", async () => {
+    const file = temp.file("user-only.sqlite");
+    const first = openMigratedFile(file);
+    const app1 = await start({ db: first });
+    const res = await api(app1, "POST", "/api/register", {
+      body: { name: "dave", password: "secret-pass" },
+    });
+    assert.equal(res.status, 201);
+    await app1.close();
+
+    const second = openMigratedFile(file);
+    const app2 = await start({ db: second, seed: true });
+    try {
+      assert.deepEqual(
+        second.rows("users").map((u) => u.name),
+        ["dave"],
+      );
+      assert.deepEqual(second.rows("titles"), []);
+    } finally {
+      await app2.close();
+    }
+  });
+
   test("Т7: прапорець SEED у конфігурації: 1 — увімкнено, інакше вимкнено, сміття — помилка", () => {
     const base = { DB_PATH: "x.sqlite" };
     assert.equal(loadConfig(base).seed, false);
