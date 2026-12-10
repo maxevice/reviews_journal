@@ -41,12 +41,19 @@ describe("errors", () => {
     ctx = await makeApp();
     const token = await login(ctx.app, "carol");
     const before = tableRows(ctx.app, "reviews");
-    const res = await api(ctx.app, "POST", "/api/reviews", {
-      token,
-      headers: { "content-type": "application/xml" },
-      body: "<review><title_id>2</title_id></review>",
-    });
-    assertError(res, 415, "unsupported_media_type");
+    // docs/errors.md: будь-який інший Content-Type, зокрема text/plain.
+    for (const [type, body] of [
+      ["text/plain", '{"title_id": 2}'],
+      ["text/plain; charset=utf-8", "title_id=2"],
+      ["application/xml", "<review><title_id>2</title_id></review>"],
+    ]) {
+      const res = await api(ctx.app, "POST", "/api/reviews", {
+        token,
+        headers: { "content-type": type },
+        body,
+      });
+      assertError(res, 415, "unsupported_media_type");
+    }
     assert.deepEqual(tableRows(ctx.app, "reviews"), before);
   });
 

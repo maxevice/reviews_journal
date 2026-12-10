@@ -102,6 +102,9 @@ export function buildApp({
     ajv: { customOptions: { removeAdditional: false } },
   });
 
+  // docs/errors.md: тіло не JSON — 415. Fastify типово розбирає ще й text/plain.
+  app.removeContentTypeParser("text/plain");
+
   const repos = createRepositories(db);
 
   const users = createUsersService({ repo: repos.users, clock });
