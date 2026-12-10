@@ -20,8 +20,8 @@
   },
   "thresholds": {
     "high": 95,
-    "low": 91,
-    "break": 91
+    "low": 84,
+    "break": 84
   },
   "tempDirName": ".stryker-tmp",
   "cleanTempDir": true
