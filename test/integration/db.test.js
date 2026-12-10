@@ -9,12 +9,21 @@ import {
   createDb,
   migrateDatabase,
   openDatabase,
+  runInProcessContext,
   sql,
 } from "../../src/modules/shared/index.js";
 import { api, login } from "../helpers.js";
 import { useTempDir } from "./temp-db.js";
 
 const temp = useTempDir("db");
+
+const silentLogger = {
+  child: () => silentLogger,
+  debug() {},
+  info() {},
+  warn() {},
+  error() {},
+};
 
 const pragma = (db, name) =>
   Object.values(db.prepare(`PRAGMA ${name}`).get())[0];
@@ -194,6 +203,27 @@ describe("Т9: БД на файлі", () => {
       FROM users ${where} AND id > ${1}`;
     assert.equal(query.text, "SELECT id FROM users WHERE name = ? AND id > ?");
     assert.deepEqual(query.params, [evil, 1]);
+  });
+
+  test("транзакція, яку не вдалося почати, не виконує fn: помилка BEGIN не ковтається", () => {
+    session(temp.file("begin-fails.sqlite"), (database) => {
+      migrateDatabase(database);
+      const db = createDb(database);
+      // Транзакцію відкрито вручну на тому самому з'єднанні: BEGIN IMMEDIATE падає.
+      database.exec("BEGIN");
+      let called = false;
+      runInProcessContext("test", silentLogger, () => {
+        assert.throws(
+          () =>
+            db.transaction(() => {
+              called = true;
+            }),
+          /cannot start a transaction within a transaction/,
+        );
+      });
+      assert.equal(called, false);
+      database.exec("ROLLBACK");
+    });
   });
 });
 
