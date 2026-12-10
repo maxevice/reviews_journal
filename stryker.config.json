@@ -11,9 +11,17 @@
   },
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "progress", "html", "json"],
-  "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
-  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
-  "thresholds": { "high": 90, "low": 75, "break": null },
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 95,
+    "low": 91,
+    "break": 91
+  },
   "tempDirName": ".stryker-tmp",
   "cleanTempDir": true
 }
