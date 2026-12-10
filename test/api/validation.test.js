@@ -185,4 +185,95 @@ describe("validation", () => {
       assert.deepEqual(shape(mine.aspects), expected);
     });
   });
+
+  describe("обов'язкові й невідомі поля — 400 bad_request (docs/api.md, docs/errors.md)", () => {
+    test("пошук: q обов'язковий, 1–200 символів; type — лише тип тайтлу", async () => {
+      const token = await login(ctx.app, "alice");
+      for (const query of [
+        "",
+        "?q=",
+        `?q=${"d".repeat(201)}`,
+        "?q=dune&type=book",
+        "?type=film",
+      ]) {
+        assertBadRequest(
+          await api(ctx.app, "GET", `/api/catalog/search${query}`, { token }),
+          query,
+        );
+      }
+      const ok = await api(ctx.app, "GET", "/api/catalog/search?q=dune", {
+        token,
+      });
+      assert.equal(ok.status, 200);
+    });
+
+    test("імпорт: без source чи external_id, або з невідомим полем — каталог не змінюється", async () => {
+      const token = await login(ctx.app, "alice");
+      const titles = tableRows(ctx.app, "titles");
+      for (const body of [
+        { external_id: "film-dune-1984" },
+        { source: "static" },
+        { source: "static", external_id: "film-dune-1984", extra: 1 },
+      ]) {
+        assertBadRequest(
+          await api(ctx.app, "POST", "/api/titles/import", { token, body }),
+          JSON.stringify(body),
+        );
+      }
+      assert.deepEqual(tableRows(ctx.app, "titles"), titles);
+    });
+
+    test("створення рев'ю: невідоме поле в тілі чи в аспекті; без title_id — рев'ю не створюється", async () => {
+      const token = await login(ctx.app, "carol");
+      const before = tableRows(ctx.app, "reviews");
+      for (const body of [
+        { title_id: SEED.titles.arrival, extra: true },
+        {
+          title_id: SEED.titles.arrival,
+          aspects: [{ aspect: "plot", score: 5, weight: 2 }],
+        },
+        {},
+        { aspects: [{ aspect: "plot", score: 5 }] },
+        { title_id: SEED.titles.arrival, aspects: [{ score: 5 }] },
+      ]) {
+        assertBadRequest(
+          await api(ctx.app, "POST", "/api/reviews", { token, body }),
+          JSON.stringify(body),
+        );
+      }
+      assert.deepEqual(tableRows(ctx.app, "reviews"), before);
+    });
+
+    test("реєстрація: без імені чи пароля, або з невідомим полем — користувача немає", async () => {
+      const users = tableRows(ctx.app, "users");
+      for (const body of [
+        { name: "dave" },
+        { password: "secret-pass" },
+        { name: "dave", password: "secret-pass", admin: true },
+      ]) {
+        assertBadRequest(
+          await api(ctx.app, "POST", "/api/register", { body }),
+          JSON.stringify(body),
+        );
+      }
+      assert.deepEqual(tableRows(ctx.app, "users"), users);
+    });
+  });
+
+  test("Authorization не точно у вигляді `Bearer <токен>` — 401, навіть з дійсним токеном", async () => {
+    const token = await login(ctx.app, "alice");
+    for (const authorization of [
+      `xBearer ${token}`,
+      `Bearer ${token} extra`,
+      token,
+    ]) {
+      const res = await api(ctx.app, "GET", "/api/me/reviews", {
+        headers: { authorization },
+      });
+      assert.equal(res.status, 401, authorization);
+      assert.equal(res.body.error, "unauthorized");
+    }
+    const ok = await api(ctx.app, "GET", "/api/me/reviews", { token });
+    assert.equal(ok.status, 200);
+  });
 });
