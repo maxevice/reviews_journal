@@ -19,6 +19,7 @@
     "check:commit-msg": "node scripts/check-commit-msg.js",
     "test:smoke": "node --test test/e2e/smoke.test.js",
     "test:unit": "node --test --experimental-test-coverage --test-coverage-include=\"src/modules/taste/**\" --test-coverage-branches=100 \"test/unit/**/*.test.js\"",
+    "test:integration": "node --test \"test/integration/**/*.test.js\"",
     "test": "node --test \"test/**/*.test.js\"",
     "hooks:install": "git config core.hooksPath .githooks"
   },

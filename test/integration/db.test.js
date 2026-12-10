@@ -1,10 +1,9 @@
-// Шар БД: міграції (ADR 0014), прагми (docs/er.md), обмеження в БД (ADR 0019, 0021),
-// тег `sql` (ADR 0013) і зайнята БД — 503 (docs/errors.md).
+// Т9: шар БД на справжньому файлі: міграції й повторний старт (ADR 0014), схема новіша
+// за код, прагми (docs/er.md), обмеження в БД (ADR 0019, 0021), тег `sql` (ADR 0013)
+// і зайнята БД — 503 (docs/errors.md).
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { after, before, describe, test } from "node:test";
+import { rm, writeFile } from "node:fs/promises";
+import { describe, test } from "node:test";
 import { buildApp } from "../../src/app.js";
 import {
   createDb,
@@ -12,24 +11,37 @@ import {
   openDatabase,
   sql,
 } from "../../src/modules/shared/index.js";
-import { api } from "../helpers.js";
+import { api, login } from "../helpers.js";
+import { useTempDir } from "./temp-db.js";
 
-let dir;
-before(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), "reviews-journal-db-"));
-});
-after(async () => {
-  // Якщо --test-name-pattern відфільтрував усі тести файлу, before не виконувався.
-  if (dir) await rm(dir, { recursive: true, force: true });
-});
+const temp = useTempDir("db");
 
 const pragma = (db, name) =>
   Object.values(db.prepare(`PRAGMA ${name}`).get())[0];
 
-describe("db", () => {
-  test("міграції: нова БД отримує схему, 13 аспектів і user_version; повтор нічого не робить", () => {
-    const db = openDatabase(":memory:");
-    try {
+const tables = (db) =>
+  db
+    .prepare(
+      "SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+    )
+    .all()
+    .map((r) => r.name);
+
+/** Відкриває файл, виконує `fn(db)` і закриває з'єднання — як один запуск застосунку. */
+function session(file, fn) {
+  const db = openDatabase(file);
+  try {
+    return fn(db);
+  } finally {
+    db.close();
+  }
+}
+
+describe("Т9: БД на файлі", () => {
+  test("Т9: міграції: новий файл отримує схему, 13 аспектів і user_version", () => {
+    const file = temp.file("new.sqlite");
+    session(file, (db) => {
+      assert.equal(pragma(db, "user_version"), 0);
       assert.deepEqual(migrateDatabase(db), ["0001-init.sql"]);
       assert.equal(pragma(db, "user_version"), 1);
       const aspects = db
@@ -43,38 +55,103 @@ describe("db", () => {
         ["game", 4],
         ["screen", 3],
       ]);
+    });
+  });
+
+  test("Т9: повторний старт на тому самому файлі: міграції вдруге не застосовуються, дані лишаються", () => {
+    const file = temp.file("restart.sqlite");
+    const schema = session(file, (db) => {
+      migrateDatabase(db);
+      db.exec(
+        "INSERT INTO users (name, password_hash, created_at) VALUES ('keeper', 'h', 't')",
+      );
+      return tables(db);
+    });
+    session(file, (db) => {
       assert.deepEqual(migrateDatabase(db), []);
       assert.equal(pragma(db, "user_version"), 1);
-    } finally {
-      db.close();
-    }
+      assert.deepEqual(tables(db), schema);
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aspects").get().n, 13);
+      assert.deepEqual(
+        db
+          .prepare("SELECT name FROM users")
+          .all()
+          .map((r) => r.name),
+        ["keeper"],
+      );
+    });
   });
 
-  test("міграції: схема, новіша за код, — помилка старту", () => {
-    const db = openDatabase(":memory:");
-    try {
+  test("Т9: схема файлу новіша за код — помилка старту, файл не змінюється", () => {
+    const file = temp.file("newer.sqlite");
+    session(file, (db) => {
+      migrateDatabase(db);
       db.exec("PRAGMA user_version = 99");
-      assert.throws(() => migrateDatabase(db), /newer than the code/);
-    } finally {
-      db.close();
-    }
+    });
+    session(file, (db) => {
+      assert.throws(
+        () => migrateDatabase(db),
+        /Database schema version 99 is newer than the code \(1\)/,
+      );
+      assert.equal(pragma(db, "user_version"), 99);
+    });
   });
 
-  test("з'єднання вмикає прагми з docs/er.md", () => {
-    const db = openDatabase(path.join(dir, "pragmas.sqlite"));
-    try {
+  test("Т9: міграція, що падає, відкочується повністю: ні таблиць, ні user_version", () => {
+    const file = temp.file("broken.sqlite");
+    session(file, (db) => {
+      // Чужа таблиця з тією самою назвою: CREATE TABLE users у 0001 падає посередині файлу.
+      db.exec("CREATE TABLE sessions (x)");
+    });
+    session(file, (db) => {
+      assert.throws(
+        () => migrateDatabase(db),
+        /Migration 0001-init\.sql failed: .*sessions/,
+      );
+      assert.equal(pragma(db, "user_version"), 0);
+      assert.deepEqual(tables(db), ["sessions"]);
+      assert.equal(db.isTransaction, false);
+    });
+  });
+
+  test("Т9: файл, що не є БД SQLite, не відкривається, з'єднання закривається", async () => {
+    const file = temp.file("not-a-database.sqlite");
+    await writeFile(
+      file,
+      "this is a text file, not a SQLite database. ".repeat(10),
+    );
+    assert.throws(
+      () => openDatabase(file),
+      /Database check failed for ".*not-a-database\.sqlite": file is not a database/,
+    );
+    // На Windows відкритий файл видалити не можна: так видно, що з'єднання закрито.
+    await rm(file);
+  });
+
+  test("Т9: файл у папці, якої немає, не відкривається", () => {
+    assert.throws(
+      () => openDatabase(temp.file("missing/x.sqlite")),
+      /unable to open database file/,
+    );
+  });
+
+  test("з'єднання з файлом вмикає прагми з docs/er.md", () => {
+    session(temp.file("pragmas.sqlite"), (db) => {
       assert.equal(pragma(db, "foreign_keys"), 1);
       assert.equal(pragma(db, "journal_mode"), "wal");
       assert.equal(pragma(db, "synchronous"), 1); // NORMAL
       assert.equal(pragma(db, "busy_timeout"), 5000);
+    });
+    const db = openDatabase(temp.file("timeout.sqlite"), { busyTimeoutMs: 50 });
+    try {
+      assert.equal(pragma(db, "busy_timeout"), 50);
     } finally {
       db.close();
     }
   });
 
   test("CHECK і зовнішні ключі в БД — останній захист (ADR 0019, 0021)", () => {
-    const db = openDatabase(":memory:");
-    try {
+    session(temp.file("checks.sqlite"), (db) => {
       migrateDatabase(db);
       db.exec(`
         INSERT INTO users (id, name, password_hash, created_at) VALUES (1, 'u1', 'h', 't');
@@ -108,9 +185,7 @@ describe("db", () => {
             .run(),
         /FOREIGN KEY/,
       );
-    } finally {
-      db.close();
-    }
+    });
   });
 
   test("тег sql: значення — лише параметри, фрагменти вставляються з параметрами", () => {
@@ -122,14 +197,33 @@ describe("db", () => {
     assert.equal(query.text, "SELECT id FROM users WHERE name = ? AND id > ?");
     assert.deepEqual(query.params, [evil, 1]);
   });
+});
 
-  test("БД зайнята довше за busy_timeout — 503 service_unavailable, нічого не записано", async () => {
-    const file = path.join(dir, "busy.sqlite");
+describe("Т9: зайнята БД", () => {
+  /** Застосунок і «інша версія застосунку» на одному файлі; `holder` тримає блокування. */
+  async function twoProcesses(name, { seed = false } = {}) {
+    const file = temp.file(name);
     const holder = openDatabase(file);
     migrateDatabase(holder);
     const database = openDatabase(file, { busyTimeoutMs: 50 });
-    const app = buildApp({ db: createDb(database), logger: false });
+    const app = buildApp({ db: createDb(database), logger: false, seed });
     await app.ready();
+    return {
+      holder,
+      app,
+      async close() {
+        if (holder.isTransaction) holder.exec("ROLLBACK");
+        await app.close();
+        holder.close();
+      },
+    };
+  }
+
+  const count = (db, table) =>
+    db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+
+  test("Т9: БД зайнята довше за busy_timeout — 503 service_unavailable, нічого не записано", async () => {
+    const { holder, app, close } = await twoProcesses("busy.sqlite");
     try {
       holder.exec("BEGIN IMMEDIATE"); // інша версія застосунку тримає блокування на запис
       const res = await api(app, "POST", "/api/register", {
@@ -139,14 +233,37 @@ describe("db", () => {
       assert.equal(res.body.error, "service_unavailable");
       assert.ok(res.body.bp);
       holder.exec("ROLLBACK");
-      assert.equal(
-        holder.prepare("SELECT COUNT(*) AS n FROM users").get().n,
-        0,
-      );
+      assert.equal(count(holder, "users"), 0);
     } finally {
-      if (holder.isTransaction) holder.exec("ROLLBACK");
-      await app.close();
-      holder.close();
+      await close();
+    }
+  });
+
+  test("Т9: зайнята БД на початку транзакції (створення рев'ю) — 503, нічого не записано; після звільнення працює", async () => {
+    const { holder, app, close } = await twoProcesses("busy-tx.sqlite", {
+      seed: true,
+    });
+    try {
+      const token = await login(app, "bob");
+      const reviews = count(holder, "reviews");
+      const titles = count(holder, "review_titles");
+      // У bob немає рев'ю на Arrival (тайтл 2).
+      const request = {
+        token,
+        body: { title_id: 2, aspects: [{ aspect: "plot", score: 8 }] },
+      };
+      holder.exec("BEGIN IMMEDIATE");
+      const busy = await api(app, "POST", "/api/reviews", request);
+      assert.equal(busy.status, 503);
+      assert.equal(busy.body.error, "service_unavailable");
+      holder.exec("ROLLBACK");
+      assert.equal(count(holder, "reviews"), reviews);
+      assert.equal(count(holder, "review_titles"), titles);
+
+      const free = await api(app, "POST", "/api/reviews", request);
+      assert.equal(free.status, 201);
+    } finally {
+      await close();
     }
   });
 });

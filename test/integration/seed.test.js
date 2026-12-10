@@ -1,17 +1,13 @@
 // Початкові дані: лише за явним прапорцем і лише в порожню БД (docs/architecture.md; Т7).
+// Т9: на справжньому файлі БД, з перезапуском на тому самому файлі.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { describe, test } from "node:test";
 import { buildApp } from "../../src/app.js";
-import {
-  createDb,
-  loadConfig,
-  migrateDatabase,
-  openDatabase,
-} from "../../src/modules/shared/index.js";
-import { api, createTestDatabase, createTestStorage } from "../helpers.js";
+import { loadConfig } from "../../src/modules/shared/index.js";
+import { api } from "../helpers.js";
+import { openMigratedFile, useTempDir } from "./temp-db.js";
+
+const temp = useTempDir("seed");
 
 async function start(options) {
   const app = buildApp({ logger: false, ...options });
@@ -19,16 +15,9 @@ async function start(options) {
   return app;
 }
 
-/** З'єднання з файлом БД, як у src/server.js. */
-function openFile(file) {
-  const database = openDatabase(file);
-  migrateDatabase(database);
-  return createTestStorage(createDb(database));
-}
-
 describe("seed", () => {
   test("Т7: без прапорця сервер стартує порожнім", async () => {
-    const storage = createTestStorage(createTestDatabase());
+    const storage = openMigratedFile(temp.file("empty.sqlite"));
     const app = await start({ db: storage });
     try {
       assert.deepEqual(storage.rows("users"), []);
@@ -42,28 +31,23 @@ describe("seed", () => {
     }
   });
 
-  test("Т7: з прапорцем початкові дані завантажуються лише в порожню БД", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), "reviews-journal-seed-"));
-    const file = path.join(dir, "seed.sqlite");
-    try {
-      const first = openFile(file);
-      const app1 = await start({ db: first, seed: true });
-      const users = first.rows("users").length;
-      const reviews = first.rows("reviews").length;
-      assert.ok(users > 0 && reviews > 0);
-      await app1.close();
+  test("Т7, Т9: з прапорцем початкові дані завантажуються лише в порожню БД; перезапуск нічого не додає", async () => {
+    const file = temp.file("seed.sqlite");
+    const first = openMigratedFile(file);
+    const app1 = await start({ db: first, seed: true });
+    const users = first.rows("users").length;
+    const reviews = first.rows("reviews").length;
+    assert.ok(users > 0 && reviews > 0);
+    await app1.close();
 
-      // Перезапуск на тому самому файлі, вже не порожньому: нічого не додається й не падає.
-      const second = openFile(file);
-      const app2 = await start({ db: second, seed: true });
-      try {
-        assert.equal(second.rows("users").length, users);
-        assert.equal(second.rows("reviews").length, reviews);
-      } finally {
-        await app2.close();
-      }
+    // Перезапуск на тому самому файлі, вже не порожньому: нічого не додається й не падає.
+    const second = openMigratedFile(file);
+    const app2 = await start({ db: second, seed: true });
+    try {
+      assert.equal(second.rows("users").length, users);
+      assert.equal(second.rows("reviews").length, reviews);
     } finally {
-      await rm(dir, { recursive: true, force: true });
+      await app2.close();
     }
   });
 
