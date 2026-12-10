@@ -66,7 +66,7 @@ curl http://127.0.0.1:3000/api/users/alice
 
 ## Перевірки
 
-Повний перелік і причини — [`standards/checks.md`](standards/checks.md). Hooks — [`.githooks/`](.githooks/), логіка перевірок — [`scripts/`](scripts/), smoke-тест — [`test/smoke.test.js`](test/smoke.test.js).
+Повний перелік і причини — [`standards/checks.md`](standards/checks.md). Hooks — [`.githooks/`](.githooks/), логіка перевірок — [`scripts/`](scripts/), smoke-тест — [`test/e2e/smoke.test.js`](test/e2e/smoke.test.js).
 
 | Команда                       | Що робить                                                                                   | Hook       |
 | ----------------------------- | ------------------------------------------------------------------------------------------- | ---------- |

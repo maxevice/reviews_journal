@@ -17,7 +17,7 @@
     "format:check:staged": "node scripts/staged.js format",
     "check:forbidden": "node scripts/check-forbidden.js",
     "check:commit-msg": "node scripts/check-commit-msg.js",
-    "test:smoke": "node --test test/smoke.test.js",
+    "test:smoke": "node --test test/e2e/smoke.test.js",
     "test": "node --test \"test/**/*.test.js\"",
     "hooks:install": "git config core.hooksPath .githooks"
   },

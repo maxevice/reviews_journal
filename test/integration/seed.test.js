@@ -4,14 +4,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { buildApp } from "../src/app.js";
+import { buildApp } from "../../src/app.js";
 import {
   createDb,
   loadConfig,
   migrateDatabase,
   openDatabase,
-} from "../src/modules/shared/index.js";
-import { api, createTestDatabase, createTestStorage } from "./helpers.js";
+} from "../../src/modules/shared/index.js";
+import { api, createTestDatabase, createTestStorage } from "../helpers.js";
 
 async function start(options) {
   const app = buildApp({ logger: false, ...options });

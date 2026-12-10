@@ -6,7 +6,7 @@ import {
   explain,
   ranks,
   spearman,
-} from "../src/modules/taste/index.js";
+} from "../../src/modules/taste/index.js";
 
 const pairs = (aspect, name, list) =>
   list.map(([aspect_score, overall]) => ({

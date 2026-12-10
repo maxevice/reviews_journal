@@ -1,7 +1,7 @@
-// Конфігурація: рівень логу (ADR 0012). Прапорець SEED — test/seed.test.js (Т7).
+// Конфігурація: рівень логу (ADR 0012). Прапорець SEED — test/integration/seed.test.js (Т7).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { loadConfig } from "../src/modules/shared/index.js";
+import { loadConfig } from "../../src/modules/shared/index.js";
 
 describe("config", () => {
   test("ADR 0012: LOG_LEVEL — за замовчуванням info, debug вмикає рядки БД, сміття — помилка", () => {

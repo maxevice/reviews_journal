@@ -5,14 +5,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildApp } from "../src/app.js";
+import { buildApp } from "../../src/app.js";
 import {
   createDb,
   migrateDatabase,
   openDatabase,
   sql,
-} from "../src/modules/shared/index.js";
-import { api } from "./helpers.js";
+} from "../../src/modules/shared/index.js";
+import { api } from "../helpers.js";
 
 let dir;
 before(async () => {

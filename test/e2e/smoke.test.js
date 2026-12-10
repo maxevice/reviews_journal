@@ -8,7 +8,7 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const SERVER = fileURLToPath(new URL("../src/server.js", import.meta.url));
+const SERVER = fileURLToPath(new URL("../../src/server.js", import.meta.url));
 const TIMEOUT_MS = 15_000;
 
 let dir;
