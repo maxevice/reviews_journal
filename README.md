@@ -80,7 +80,7 @@ curl http://127.0.0.1:3000/api/users/alice
 | `npm run test:smoke`          | застосунок стартує, відповідає на `/health`, без БД завершується з кодом 1                  | pre-push   |
 | `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок            | pre-push   |
 
-Тест кожного критерію `spec.md` (розділ 6) названо з його номера. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
+Тест кожного критерію названо з його номера: 1–16 і Т1–Т7 - docs/spec-task-2.md, з Т8 - spec.md. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
 
 ```bash
 node --test --test-name-pattern="критерій 13:" "test/**/*.test.js"
@@ -94,6 +94,7 @@ node --test --test-name-pattern="Т4:" "test/**/*.test.js"
 ## Документація
 
 - [`spec.md`](spec.md) — специфікація поточного етапу
+- [docs/spec-task-2.md](docs/spec-task-2.md) — специфікація Завдання 2
 - [`docs/`](docs/) — [архітектура](docs/architecture.md), [ER-діаграма](docs/er.md), [API](docs/api.md), [помилки](docs/errors.md), [що поза обсягом](docs/scope.md), [аудит](docs/audit.md)
 - [`adr/`](adr/) — архітектурні рішення ([перелік](adr/README.md))
 - [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)

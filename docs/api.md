@@ -1,6 +1,6 @@
 # HTTP API
 
-До [`spec.md`](../spec.md), розділ 5. Усе JSON під `/api/…`. Помилки — у [`errors.md`](errors.md).
+До [`spec-task-2.md`](spec-task-2.md), розділ 5. Усе JSON під `/api/…`. Помилки — у [`errors.md`](errors.md).
 
 «З токеном» — заголовок `Authorization: Bearer <токен>`; без нього чи з недійсним — 401.
 
