@@ -131,6 +131,8 @@ function rulesForModule(name) {
 }
 
 export default [
+  // Згенероване Stryker (ADR 0022): звіти й пісочниця з копією проєкту.
+  { ignores: ["reports/", ".stryker-tmp/"] },
   {
     files: ["**/*.js"],
     languageOptions: {

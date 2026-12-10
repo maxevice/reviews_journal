@@ -1,7 +1,7 @@
 #!/bin/sh
-# standards/checks.md, № 5–8: увесь проєкт.
+# standards/checks.md, № 5–8: увесь проєкт, зокрема всі тести з покриттям (Т17).
 set -e
 npm run --silent lint
 npm run --silent format:check
-npm run --silent test:smoke
+npm run --silent test
 npm run --silent build

@@ -57,7 +57,7 @@ export class ServiceUnavailableError extends AppError {
 }
 
 // Коди для помилок самого Fastify (неправильний JSON, завеликий запит тощо).
-// 413 і 415 у docs/errors.md не описані: для них — загальний код статусу.
+// Коди 4xx від Fastify (docs/errors.md); для інших статусів — bad_request.
 const CODE_BY_STATUS = {
   400: "bad_request",
   401: "unauthorized",
@@ -104,6 +104,15 @@ export function errorHandler(err, request, reply) {
   return reply
     .status(body.status)
     .send({ error: body.error, message: body.message, bp: request.id });
+}
+
+/**
+ * Адреса, яку Fastify відхиляє ще до маршруту (зламане %-кодування, параметр довший
+ * за `maxParamLength`), — некоректна адреса: 400 bad_request у тому самому форматі
+ * (docs/errors.md). Без цього обробника Fastify відповідає власним форматом без `bp`.
+ */
+export function frameworkErrorHandler(err, request, reply) {
+  return errorHandler(new ValidationError(err.message), request, reply);
 }
 
 /** Невідома адреса — 404 у тому самому форматі. */

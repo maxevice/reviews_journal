@@ -25,3 +25,4 @@
 | 0019 | Валідація вхідних даних                      | Accepted                                       |
 | 0020 | Ідентифікатори: INTEGER                      | Accepted                                       |
 | 0021 | Видалення рев'ю назавжди                     | Accepted                                       |
+| 0022 | Мутаційне тестування: Stryker з tap-runner   | Accepted                                       |

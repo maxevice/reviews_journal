@@ -1,6 +1,6 @@
 # Архітектура
 
-До [`spec.md`](../spec.md). Джерело правди для переліку модулів і напряму залежностей; ADR пояснюють, чому так ([0001](../adr/0001-monolith-one-database.md)–[0005](../adr/0005-database-sqlite.md), [0009](../adr/0009-cross-module-reads.md), [0011](../adr/0011-hybrid-catalog.md), [0012](../adr/0012-dependency-management.md)).
+До [`spec-task-2.md`](spec-task-2.md). Джерело правди для переліку модулів і напряму залежностей; ADR пояснюють, чому так ([0001](../adr/0001-monolith-one-database.md)–[0005](../adr/0005-database-sqlite.md), [0009](../adr/0009-cross-module-reads.md), [0011](../adr/0011-hybrid-catalog.md), [0012](../adr/0012-dependency-management.md)).
 
 Моноліт, одна БД SQLite (ADR [0001](../adr/0001-monolith-one-database.md), [0005](../adr/0005-database-sqlite.md)). Вертикальні слайси `src/modules/<модуль>/`, усередині маршрути → сервіс → репозиторій ([ADR 0002](../adr/0002-vertical-slices-with-layers.md)).
 

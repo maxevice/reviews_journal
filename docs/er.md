@@ -1,6 +1,6 @@
 # ER-діаграма і схема БД
 
-До [`spec.md`](../spec.md)
+До [`spec-task-2.md`](spec-task-2.md)
 
 ```mermaid
 erDiagram

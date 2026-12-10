@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "tap",
+  "mutate": ["src/**/*.js"],
+  "tap": {
+    "testFiles": [
+      "test/unit/**/*.test.js",
+      "test/integration/**/*.test.js",
+      "test/api/**/*.test.js"
+    ]
+  },
+  "coverageAnalysis": "perTest",
+  "timeoutFactor": 3,
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 95,
+    "low": 84,
+    "break": 84
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true
+}

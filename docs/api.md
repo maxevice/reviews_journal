@@ -1,6 +1,6 @@
 # HTTP API
 
-До [`spec.md`](../spec.md), розділ 5. Усе JSON під `/api/…`. Помилки — у [`errors.md`](errors.md).
+До [`spec-task-2.md`](spec-task-2.md), розділ 5. Усе JSON під `/api/…`. Помилки — у [`errors.md`](errors.md).
 
 «З токеном» — заголовок `Authorization: Bearer <токен>`; без нього чи з недійсним — 401.
 
@@ -26,7 +26,9 @@
 
 Порядок: рев'ю на сторінці тайтлу й у профілі — новіші перші (за часом публікації, при рівності — за id); `/api/me/reviews` — за id за спаданням; оцінки аспектів у рев'ю — за ключем.
 
-`PATCH /api/reviews/<id>`: передані аспекти замінюють свої рядки, непередані не змінюються; аспект з `score: null` і `comment: null` видаляється.
+`PATCH /api/reviews/<id>`: передані аспекти замінюють свої рядки, непередані не змінюються. Аспект з `score: null` і `comment: null` не зберігається в `POST` і видаляється в `PATCH`; аспект лише з коментарем, без оцінки, зберігається.
+
+Кожен аспект у списку `aspects` — не більше одного разу, і в `POST`, і в `PATCH`; повтор — 400.
 
 ## Формат запитів і відповідей
 
@@ -57,4 +59,4 @@
 | `GET /api/rankings/<аспект>`     | `limit?`, `offset?`                                                                       | `{ aspect: { key, name }, items: [{ title: TitleRef, average, ratings }], total, limit, offset }` |
 | `GET /api/users/<ім'я>`          | —                                                                                         | `{ user: { name }, reviews: [Review без aspects], taste: [...] }`                                 |
 
-Профіль смаку (`taste`) — масив `{ aspect, name, n, r, small_sample, explanation }` за правилами [`taste-profile.md`](taste-profile.md); `r` — `null`, якщо даних недостатньо.
+Профіль смаку (`taste`) — масив `{ aspect, name, n, r, small_sample, explanation }` за правилами [`taste-profile.md`](taste-profile.md); якщо даних недостатньо, `r` і `small_sample` — `null`.
