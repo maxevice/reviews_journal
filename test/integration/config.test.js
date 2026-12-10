@@ -16,6 +16,20 @@ describe("config", () => {
     );
   });
 
+  test("ADR 0012: LOG_LEVEL приймає кожен рівень pino", () => {
+    for (const level of [
+      "fatal",
+      "error",
+      "warn",
+      "info",
+      "debug",
+      "trace",
+      "silent",
+    ]) {
+      assert.equal(loadConfig({ ...base, LOG_LEVEL: level }).logLevel, level);
+    }
+  });
+
   test("без жодної змінної, крім DB_PATH, — значення за замовчуванням з README", () => {
     assert.deepEqual(loadConfig(base), {
       dbPath: "x.sqlite",
