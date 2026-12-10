@@ -28,6 +28,8 @@
 
 `PATCH /api/reviews/<id>`: передані аспекти замінюють свої рядки, непередані не змінюються; аспект з `score: null` і `comment: null` видаляється.
 
+Кожен аспект у списку aspects — не більше одного разу, і в POST, і в PATCH; повтор — 400.
+
 ## Формат запитів і відповідей
 
 Поля — `snake_case`. Оцінки в API — числа 1–10 з кроком 0,5 або `null`; час — рядок ISO 8601 (UTC). Невідоме поле в тілі чи в рядку запиту — 400. Нижче `?` — поле необов'язкове.
@@ -57,4 +59,4 @@
 | `GET /api/rankings/<аспект>`     | `limit?`, `offset?`                                                                       | `{ aspect: { key, name }, items: [{ title: TitleRef, average, ratings }], total, limit, offset }` |
 | `GET /api/users/<ім'я>`          | —                                                                                         | `{ user: { name }, reviews: [Review без aspects], taste: [...] }`                                 |
 
-Профіль смаку (`taste`) — масив `{ aspect, name, n, r, small_sample, explanation }` за правилами [`taste-profile.md`](taste-profile.md); `r` — `null`, якщо даних недостатньо.
+Профіль смаку (`taste`) — масив `{ aspect, name, n, r, small_sample, explanation }` за правилами [`taste-profile.md`](taste-profile.md); якщо даних недостатньо, r і small_sample — null.
