@@ -54,6 +54,7 @@ npm start
 | `RENDER_GIT_COMMIT` | ні          | —                | SHA коміту для `GET /version`; задає Render, локально не потрібна (`"unknown"`)                                                                               |
 
 Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`; `GET http://127.0.0.1:3000/version` → `200 {"sha":"unknown"}` (на стейджі — SHA коміту).
+Стейдж: https://reviews-journal.onrender.com (`/health`, `/version`). Після мерджу в `main` Render розгортає коміт, коли на ньому зелений CI ([ADR 0025](adr/0025-staging-render.md)).
 
 Початкові дані (лише з `SEED=1` і лише в порожню БД; для локальної розробки й тестів): користувачі `alice`, `bob`, `carol` з паролями `alice-password`, `bob-password`, `carol-password`; тайтли 1–4 (Dune, Arrival, Dark, Hades); опубліковані рев'ю й чернетки. Приклад:
 
