@@ -18,7 +18,7 @@
 
 ## Вимоги
 
-- Node.js 26 (LTS); точна версія — у [`.node-version`](.node-version), її підхоплюють fnm і nvm-сумісні менеджери.
+- Node.js 26 (LTS); точна версія — у [`.node-version`](.node-version), її підхоплюють fnm і nvm-сумісні менеджери. Та сама версія стоїть у [`Dockerfile`](Dockerfile): міняти разом, розбіжність ловить `npm run build`.
 - npm ≥ 11.10.0 (потрібен для `min-release-age` у [`.npmrc`](.npmrc)).
 - Git; на Windows — Git for Windows (hooks виконуються його вбудованим `sh`).
 
@@ -83,18 +83,18 @@ curl http://127.0.0.1:3000/api/users/alice
 
 Повний перелік і причини — [`standards/checks.md`](standards/checks.md). Hooks — [`.githooks/`](.githooks/), логіка перевірок — [`scripts/`](scripts/). Тести — [нижче](#тести).
 
-| Команда                       | Що робить                                                                        | Hook       |
-| ----------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті                    | pre-commit |
-| `npm run format:check:staged` | Prettier для змінених файлів                                                     | pre-commit |
-| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                            | pre-commit |
-| `npm run check:commit-msg`    | conventional commits                                                             | commit-msg |
-| `npm run lint`                | ESLint для всього проєкту                                                        | pre-push   |
-| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                             | pre-push   |
-| `npm test`                    | те саме, що `npm run test:all`: усі тести з перевіркою покриття                  | pre-push   |
-| `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок | pre-push   |
+| Команда                       | Що робить                                                                                                                                               | Hook       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті                                                                                           | pre-commit |
+| `npm run format:check:staged` | Prettier для змінених файлів                                                                                                                            | pre-commit |
+| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                                                                                                   | pre-commit |
+| `npm run check:commit-msg`    | conventional commits                                                                                                                                    | commit-msg |
+| `npm run lint`                | ESLint для всього проєкту                                                                                                                               | pre-push   |
+| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                                                                                                    | pre-push   |
+| `npm test`                    | те саме, що `npm run test:all`: усі тести з перевіркою покриття                                                                                         | pre-push   |
+| `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок, версія Node у [`Dockerfile`](Dockerfile) збігається з `.node-version` | pre-push   |
 
-Лише в CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): `npm ci`, `npm run check:forbidden -- --all` (усі файли репозиторію), `npm run check:commit-msg -- --range <base>..<head>` (кожен коміт PR), `docker build`, `npm audit --omit=dev --audit-level=high`.
+Лише в CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): `npm ci`, `npm run check:forbidden -- --range <base>..<head>` (файли кожного коміту PR: файл, доданий і видалений усередині PR, теж ловиться), `npm run check:commit-msg -- --range <base>..<head>` (кожен коміт PR), `docker build`, `npm audit --omit=dev --audit-level=high`.
 
 Межі модулів (хто кого може імпортувати) і правило «`node:sqlite` лише в репозиторіях і `shared/db`» задано в [`eslint.config.js`](eslint.config.js) за [`docs/architecture.md`](docs/architecture.md).
 
@@ -106,14 +106,14 @@ curl http://127.0.0.1:3000/api/users/alice
 npm run test:all
 ```
 
-| Команда                    | Що запускає                                                                                                                                                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8)                                                       |
-| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9); індекси й оновлення даних після старту (Т26, Т27) |
-| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); порядок старту й індекс, що не створився (Т26); smoke-тест                             |
-| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                                                                       |
-| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/)); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12)                                                                        |
-| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                                                                               |
+| Команда                    | Що запускає                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8)                                                                 |
+| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9); індекси й оновлення даних після старту (Т26, Т27)           |
+| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); порядок старту й індекс, що не створився (Т26); smoke-тест                                       |
+| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                                                                                 |
+| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/), [`test/scripts/`](test/scripts/) — перевірки CI по комітах і звірка версії Node); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12) |
+| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                                                                                         |
 
 [`test/api/`](test/api/) — тести API за критеріями Завдання 2 через `fastify.inject` на SQLite `:memory:`; не змінюються (Т16), лише додано `version.test.js` (Т24). Спільні хелпери — [`test/helpers.js`](test/helpers.js).
 

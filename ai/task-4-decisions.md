@@ -26,11 +26,15 @@
 
 - Workflow — `.github/workflows/ci.yml`, один job `ci` (назва для правил гілки). Кроки: `npm ci` → заборонені файли → повідомлення комітів → форматування → лінт → збірка → `docker build` → `npm test` → `npm audit --omit=dev --audit-level=high`. Спершу дешеві перевірки; перша, що впала, робить прогін червоним.
 - **Діапазон комітів:** PR — `base.sha..head.sha` (коміти PR, без тестового merge-коміту GitHub); push у `main` — `before..sha` (коміти, що прийшли мерджем, разом із `Merge pull request …`, яке перевірка пропускає). SHA передаються через `env`, а не вставляються в команду.
-- **Скрипти:** `check:forbidden -- --all` перевіряє `git ls-files` (поведінка hook без аргументу та сама); `check:commit-msg -- --range <base>..<head>` перевіряє кожен коміт діапазону (поведінка hook з файлом та сама). Обидва режими перевірено на тимчасовому клоні з `.env` і комітом «add stuff» — код 1.
+- **Скрипти:** `check:forbidden -- --range <base>..<head>` і `check:commit-msg -- --range <base>..<head>` перевіряють кожен коміт діапазону (поведінка hooks без `--range` та сама). Діапазон і список комітів — спільні хелпери в `scripts/git-staged.js`.
+- **Файли коміту** — додані й змінені відносно першого батька (`git diff-tree --root --diff-filter=ACMR`); видалення не рахується: коміт, що прибирає `.env`, сам не порушення. Merge-коміт порожній: його зміни вже є в комітах, які він зливає й які теж у діапазоні.
+- **Тести скриптів CI** — `test/scripts/`: тимчасовий git-репозиторій, скрипт запускається окремим процесом, як у CI. Покриття їх не міряє (`--test-coverage-include` — лише `src/`).
 - **Дії з маркетплейсу закріплено SHA коміту** з версією в коментарі: `actions/checkout` v7.0.1 (`3d3c42e…`), `actions/setup-node` v7.2.0 (`8fccf15…`) — найновіші теги на 13.12.2026 (`git ls-remote`). Тег можна пересунути, коміт — ні. `persist-credentials: false`: токен після checkout не потрібен. `permissions: contents: read`.
 - Секретів і кроків SSH у workflow немає (Т25).
 
 ## Образ (ADR 0024)
+
+- **Звірка версії Node** — у `npm run build` (`scripts/node-version.js`): рядок `FROM node:<версія>-slim` (дозволено `AS <назва>`), версія порівнюється з `.node-version` без пробілів і префікса `v`. Немає такого рядка — теж помилка збірки: ADR 0024 вимагає саме slim-образ `node`.
 
 - `.npmrc` в образ не копіюється (ADR 0024 перелічує, що потрапляє в образ); `ignore-scripts` з нього передано прапорцем `npm ci --omit=dev --ignore-scripts`. `npm cache clean --force` — щоб кеш npm не лишався в шарі.
 - `.dockerignore` — список дозволеного (`*`, потім `!package.json`, `!package-lock.json`, `!src/`, `!migrations/`): новий файл у корені не потрапить в образ випадково.
