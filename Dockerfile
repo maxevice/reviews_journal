@@ -1,6 +1,6 @@
 # Образ застосунку (ADR 0024). Версія Node — та сама, що в .node-version: міняти разом;
 # розбіжність ловить `npm run build`.
-FROM node:26.13.1-slim
+FROM node:26.13.0-slim
 
 WORKDIR /app
 
