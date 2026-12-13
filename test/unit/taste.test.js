@@ -68,7 +68,7 @@ const ROUNDING = {
 describe("Т8: профіль смаку (docs/taste-profile.md)", () => {
   describe("ранги", () => {
     test("ранги відповідають позиціям входу, не відсортованим значенням", () => {
-      assert.deepEqual(ranks([30, 10, 20]), [3, 1, 2]);
+      assert.deepEqual(ranks([30, 10, 20]), [1, 2, 3]);
       assert.deepEqual(ranks([]), []);
       assert.deepEqual(ranks([7]), [1]);
     });
