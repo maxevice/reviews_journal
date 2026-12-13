@@ -17,6 +17,11 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
+    env:
+      # Коміти, які перевіряються по одному: PR — коміти PR; push у main — коміти,
+      # що прийшли цим push (spec, Т19).
+      COMMITS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      COMMITS_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       # Дії з маркетплейсу закріплено комітом; версія — у коментарі (ADR 0023).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,14 +37,10 @@ jobs:
       - name: Залежності з нуля, узгодженість lock-файлу (№ 10)
         run: npm ci
 
-      - name: Заборонені файли в репозиторії (№ 3)
-        run: npm run check:forbidden -- --all
+      - name: Заборонені файли в кожному коміті (№ 3)
+        run: npm run check:forbidden -- --range "$COMMITS_BASE..$COMMITS_HEAD"
 
       - name: Повідомлення кожного коміту (№ 4)
-        env:
-          # PR — коміти PR; push у main — коміти, що прийшли цим push.
-          COMMITS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          COMMITS_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run check:commit-msg -- --range "$COMMITS_BASE..$COMMITS_HEAD"
 
       - name: Форматування (№ 6)
@@ -48,7 +49,7 @@ jobs:
       - name: Лінт, включно з межами модулів (№ 5)
         run: npm run lint
 
-      - name: Збірка (№ 8)
+      - name: Збірка, зокрема версія Node у Dockerfile (№ 8)
         run: npm run build
 
       - name: Збирання Docker-образу (№ 8, ADR 0024)

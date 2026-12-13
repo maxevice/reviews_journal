@@ -1,8 +1,9 @@
 // Повідомлення коміту за conventional commits (standards/checks.md, № 4).
 // Hook commit-msg: `check-commit-msg.js <файл повідомлення>`.
 // CI: `check-commit-msg.js --range <base>..<head>` — кожен коміт діапазону (коміти PR).
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { commitsIn, isRange } from "./git-staged.js";
 
 const TYPES = [
   "feat",
@@ -48,13 +49,13 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
 const [first, second] = process.argv.slice(2);
 
 if (first === "--range") {
-  if (!/^[^.\s]+\.\.[^.\s]+$/.test(second ?? "")) {
+  if (!isRange(second)) {
     console.error(
       "Usage: node scripts/check-commit-msg.js --range <base>..<head>",
     );
     process.exit(2);
   }
-  const shas = git("rev-list", "--reverse", second).split("\n").filter(Boolean);
+  const shas = commitsIn(second);
   const bad = shas
     .map((sha) => [sha, headerOf(git("log", "-1", "--format=%B", sha))])
     .filter(([, header]) => !valid(header));
