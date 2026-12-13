@@ -1,0 +1,6 @@
+# В образ потрапляє лише перелічене в ADR 0024: усе інше виключено.
+*
+!package.json
+!package-lock.json
+!src/
+!migrations/
