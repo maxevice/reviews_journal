@@ -26,3 +26,7 @@
 | 0020 | Ідентифікатори: INTEGER                      | Accepted                                       |
 | 0021 | Видалення рев'ю назавжди                     | Accepted                                       |
 | 0022 | Мутаційне тестування: Stryker з tap-runner   | Accepted                                       |
+| 0023 | CI: GitHub Actions                           | Accepted                                       |
+| 0024 | Пакування: Docker-образ                      | Accepted                                       |
+| 0025 | Стейдж на Render і розгортання з main        | Accepted (good enough, перегляд після проду)   |
+| 0026 | Міграції без простою                         | Accepted (good enough)                         |
