@@ -161,3 +161,4 @@ docker run --rm -p 3000:3000 -e DB_PATH=/app/data/reviews.sqlite -e SEED=1 revie
 - [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)
 - [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md); етап B — [рішення](ai/stage-b-decisions.md) і [відкриті питання](ai/stage-b-questions.md); Завдання 3 — [рішення](ai/task-3-decisions.md), [питання](ai/task-3-questions.md) і [чернетка розбору мутантів](ai/task-3-mutation-draft.md); Завдання 4 — [рішення](ai/task-4-decisions.md) і [питання](ai/task-4-questions.md)
 - [`CLAUDE.md`](CLAUDE.md) — інструкції для агента
+
