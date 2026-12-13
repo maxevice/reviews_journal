@@ -131,11 +131,11 @@ CREATE TABLE review_aspects (
 
 ## Індекси
 
-Унікальні обмеження вже дають індекси на `token_hash`, `(source, external_id)`, ім'я користувача та `(author_id, title_id)`. Додатково:
+Унікальні обмеження вже дають індекси на `token_hash`, `(source, external_id)`, ім'я користувача та `(author_id, title_id)`. Додатково - окремим кроком після старту сервера, файлами в `migrations/indexes/` ([ADR 0026](../adr/0026-zero-downtime-migrations.md))::
 
 ```sql
-CREATE INDEX reviews_title_status  ON reviews (title_id, status);         -- сторінка тайтлу
-CREATE INDEX review_aspects_aspect ON review_aspects (aspect, review_id); -- список за аспектом
+CREATE INDEX IF NOT EXISTS reviews_title_status  ON reviews (title_id, status);         -- сторінка тайтлу
+CREATE INDEX IF NOT EXISTS review_aspects_aspect ON review_aspects (aspect, review_id); -- список за аспектом
 ```
 
 ## Ключові запити
