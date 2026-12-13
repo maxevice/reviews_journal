@@ -85,8 +85,8 @@ CREATE TABLE review_aspects (
   PRIMARY KEY (review_id, aspect)
 );
 
-CREATE INDEX reviews_title_status  ON reviews (title_id, status);
-CREATE INDEX review_aspects_aspect ON review_aspects (aspect, review_id);
+-- Індекси перенесено в migrations/indexes/: будуються після старту сервера
+-- (ADR 0026; одноразовий виняток із правила вище).
 
 -- Довідник аспектів: 13 рядків; screen = фільм і серіал (docs/er.md).
 INSERT INTO aspects (key, name, applies_to) VALUES

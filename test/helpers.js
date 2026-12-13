@@ -3,22 +3,14 @@
 import { buildApp } from "../src/app.js";
 import { createFakeSource } from "../src/modules/catalog/index.js";
 import {
+  buildIndexes,
   createDb,
   ctx,
   migrateDatabase,
   openDatabase,
   runInProcessContext,
+  updateData,
 } from "../src/modules/shared/index.js";
-
-/**
- * Робоча обгортка нової БД `:memory:` з усіма міграціями (ADR 0014, 0015):
- * кожен тест отримує власну порожню БД.
- */
-export function createTestDatabase() {
-  const database = openDatabase(":memory:");
-  migrateDatabase(database);
-  return createDb(database);
-}
 
 const silentLogger = {
   child: () => silentLogger,
@@ -27,6 +19,28 @@ const silentLogger = {
   warn() {},
   error() {},
 };
+
+/**
+ * Усі три кроки змін БД, як на старті src/server.js (ADR 0014, 0026): міграції структури,
+ * індекси, оновлення даних. Повертає те саме з'єднання.
+ * @param {import("node:sqlite").DatabaseSync} database
+ */
+export async function migrateAll(database) {
+  migrateDatabase(database);
+  await runInProcessContext("test", silentLogger, async () => {
+    await buildIndexes(database);
+    await updateData(database);
+  });
+  return database;
+}
+
+/**
+ * Робоча обгортка нової БД `:memory:` з усіма міграціями (ADR 0014, 0015, 0026):
+ * кожен тест отримує власну порожню БД.
+ */
+export async function createTestDatabase() {
+  return createDb(await migrateAll(openDatabase(":memory:")));
+}
 
 const TABLE_NAME = /^[a-z_]+$/;
 
@@ -100,7 +114,7 @@ export async function makeApp({
 } = {}) {
   const clock = createTestClock();
   const logs = [];
-  const storage = createTestStorage(createTestDatabase());
+  const storage = createTestStorage(await createTestDatabase());
   const app = buildApp({
     db: storage,
     source,

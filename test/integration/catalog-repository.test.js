@@ -21,8 +21,8 @@ const DUNE = {
 };
 
 describe("catalog repository", () => {
-  test("ADR 0017: другий insertTitle тих самих даних повертає наявний тайтл з created: false і не падає", () => {
-    const storage = openMigratedFile(temp.file("insert-twice.sqlite"));
+  test("ADR 0017: другий insertTitle тих самих даних повертає наявний тайтл з created: false і не падає", async () => {
+    const storage = await openMigratedFile(temp.file("insert-twice.sqlite"));
     try {
       inProcessContext(() => {
         const repo = createCatalogRepository(storage);

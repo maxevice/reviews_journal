@@ -10,7 +10,7 @@ import { api, createTestDatabase } from "../helpers.js";
 async function appFor(env) {
   const config = loadConfig({ DB_PATH: ":memory:", ...env });
   const app = buildApp({
-    db: createTestDatabase(),
+    db: await createTestDatabase(),
     logger: false,
     sha: config.sha,
   });

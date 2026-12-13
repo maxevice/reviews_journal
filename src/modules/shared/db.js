@@ -1,8 +1,11 @@
 // Підключення до SQLite, міграції й обгортка, через яку йде кожен запит (ADR 0005, 0012–0014).
 // `node:sqlite` імпортують лише цей файл і репозиторії (docs/architecture.md).
 import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { DatabaseSync } from "node:sqlite";
+import { setImmediate } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { ctx } from "./context.js";
 import { ServiceUnavailableError } from "./errors.js";
 
@@ -11,7 +14,12 @@ import { ServiceUnavailableError } from "./errors.js";
 const BUSY_TIMEOUT_MS = 5000;
 
 const MIGRATIONS_DIR = new URL("../../../migrations/", import.meta.url);
+const INDEXES_DIR = new URL("indexes/", MIGRATIONS_DIR);
+const DATA_DIR = new URL("data/", MIGRATIONS_DIR);
 const MIGRATION_FILE = /^(\d{4})-[a-z0-9-]+\.sql$/;
+// Оновлення даних виконується пакетами, доки пакет щось змінює; файл, що й після стількох
+// пакетів змінює рядки, вважається неідемпотентним — помилка кроку (ADR 0026).
+const MAX_DATA_BATCHES = 1000;
 
 const FRAGMENT = Symbol("sql");
 
@@ -132,6 +140,120 @@ export function migrateDatabase(db) {
     applied.push(m.name);
   }
   return applied;
+}
+
+/** `.sql`-файли кроку після старту за зростанням назви; папки немає — файлів немає. */
+function readStepFiles(dir) {
+  const folder = dir instanceof URL ? fileURLToPath(dir) : dir;
+  let names;
+  try {
+    names = readdirSync(folder);
+  } catch (err) {
+    if (err.code === "ENOENT") return [];
+    throw err;
+  }
+  return names
+    .filter((name) => MIGRATION_FILE.test(name))
+    .sort()
+    .map((name) => ({
+      name,
+      text: readFileSync(path.join(folder, name), "utf8"),
+    }));
+}
+
+/**
+ * Виконує текст в одній транзакції; повертає кількість змінених рядків.
+ * Синхронно від BEGIN до COMMIT: запит застосунку на тому самому з'єднанні не вклиниться.
+ */
+function execInTransaction(db, text) {
+  const before = db.prepare("SELECT total_changes() AS n").get().n;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.exec(text);
+    const changed = db.prepare("SELECT total_changes() AS n").get().n - before;
+    db.exec("COMMIT");
+    return changed;
+  } catch (err) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+/**
+ * Крок після старту (ADR 0026): кожен файл — окремо; помилка файлу логується й не зупиняє
+ * ні решту файлів, ні сервер. Між файлами черга подій віддається запитам.
+ * @returns {Promise<{ done: string[], failed: string[] }>}
+ */
+async function runStep(step, dir, runFile) {
+  const log = ctx().log;
+  const result = { done: [], failed: [] };
+  let files;
+  try {
+    files = readStepFiles(dir);
+  } catch (err) {
+    log.error({ step, err: err.message }, `${step} step failed`);
+    return result;
+  }
+  for (const file of files) {
+    await setImmediate();
+    try {
+      await runFile(file);
+      result.done.push(file.name);
+    } catch (err) {
+      result.failed.push(file.name);
+      log.error(
+        { step, migration: file.name, err: err.message },
+        `${step} migration failed`,
+      );
+    }
+  }
+  if (result.done.length > 0) {
+    log.info({ step, migrations: result.done }, `${step} migrations applied`);
+  }
+  return result;
+}
+
+/**
+ * Індекси з `migrations/indexes/` (ADR 0026): після того як сервер почав відповідати,
+ * на кожному старті; файли містять лише `CREATE INDEX IF NOT EXISTS`, тож повтор порожній.
+ * Не кидає помилок: збій логується, сервер працює далі.
+ * @param {DatabaseSync} db
+ * @param {{ dir?: URL | string }} [options] папка з файлами індексів
+ */
+export function buildIndexes(db, { dir = INDEXES_DIR } = {}) {
+  return runStep("indexes", dir, (file) => execInTransaction(db, file.text));
+}
+
+/**
+ * Оновлення даних з `migrations/data/` (ADR 0026): після індексів, на кожному старті.
+ * Кожен файл ідемпотентний і за один прогін змінює невеликий пакет рядків; файл
+ * виконується в окремих транзакціях, доки пакет щось змінює, а між пакетами черга подій
+ * віддається запитам. Не кидає помилок: збій логується, сервер працює далі.
+ * @param {DatabaseSync} db
+ * @param {{ dir?: URL | string, maxBatches?: number }} [options]
+ */
+export function updateData(
+  db,
+  { dir = DATA_DIR, maxBatches = MAX_DATA_BATCHES } = {},
+) {
+  return runStep("data", dir, async (file) => {
+    for (let batch = 1; ; batch += 1) {
+      if (execInTransaction(db, file.text) === 0) {
+        // Пакети, що щось змінили; 0 — дані вже оновлено на попередньому старті.
+        ctx().log.info(
+          { step: "data", migration: file.name, batches: batch - 1 },
+          "data migration batches",
+        );
+        return;
+      }
+      if (batch >= maxBatches) {
+        throw new Error(
+          `still changing rows after ${maxBatches} batches; is it idempotent?`,
+        );
+      }
+      await setImmediate();
+    }
+  });
 }
 
 const SQLITE_BUSY = 5;

@@ -21,7 +21,7 @@ async function start(options) {
 
 describe("seed", () => {
   test("Т7: без прапорця сервер стартує порожнім", async () => {
-    const storage = openMigratedFile(temp.file("empty.sqlite"));
+    const storage = await openMigratedFile(temp.file("empty.sqlite"));
     const app = await start({ db: storage });
     try {
       assert.deepEqual(storage.rows("users"), []);
@@ -37,7 +37,7 @@ describe("seed", () => {
 
   test("Т7, Т9: з прапорцем початкові дані завантажуються лише в порожню БД; перезапуск нічого не додає", async () => {
     const file = temp.file("seed.sqlite");
-    const first = openMigratedFile(file);
+    const first = await openMigratedFile(file);
     const app1 = await start({ db: first, seed: true });
     const users = first.rows("users").length;
     const reviews = first.rows("reviews").length;
@@ -45,7 +45,7 @@ describe("seed", () => {
     await app1.close();
 
     // Перезапуск на тому самому файлі, вже не порожньому: нічого не додається й не падає.
-    const second = openMigratedFile(file);
+    const second = await openMigratedFile(file);
     const app2 = await start({ db: second, seed: true });
     try {
       assert.equal(second.rows("users").length, users);
@@ -57,7 +57,7 @@ describe("seed", () => {
 
   test("Т7: БД, де є лише користувач (каталог порожній), — не порожня, початкові дані не завантажуються", async () => {
     const file = temp.file("user-only.sqlite");
-    const first = openMigratedFile(file);
+    const first = await openMigratedFile(file);
     const app1 = await start({ db: first });
     const res = await api(app1, "POST", "/api/register", {
       body: { name: "dave", password: "secret-pass" },
@@ -65,7 +65,7 @@ describe("seed", () => {
     assert.equal(res.status, 201);
     await app1.close();
 
-    const second = openMigratedFile(file);
+    const second = await openMigratedFile(file);
     const app2 = await start({ db: second, seed: true });
     try {
       assert.deepEqual(
@@ -88,7 +88,7 @@ describe("seed", () => {
       VALUES ('static', 'film-solaris-1972', 'film', 'Solaris', '2026-01-01T00:00:00.000Z')`);
     database.close();
 
-    const storage = openMigratedFile(file);
+    const storage = await openMigratedFile(file);
     const app = await start({ db: storage, seed: true });
     try {
       assert.deepEqual(storage.rows("users"), []);
