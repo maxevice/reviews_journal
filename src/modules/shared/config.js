@@ -11,6 +11,8 @@ const LOG_LEVELS = [
   "silent",
 ];
 const DEFAULT_LOG_LEVEL = "info";
+// SHA для `GET /version`, коли платформа його не передала (локально; docs/api.md).
+const UNKNOWN_SHA = "unknown";
 
 /**
  * Читає конфігурацію зі змінних середовища.
@@ -18,6 +20,8 @@ const DEFAULT_LOG_LEVEL = "info";
  * `SEED=1` — явний прапорець початкових даних (тестові користувачі з відомими паролями);
  * за замовчуванням вимкнено (docs/architecture.md).
  * `LOG_LEVEL` — рівень логу, за замовчуванням `info` (ADR 0012).
+ * `RENDER_GIT_COMMIT` — SHA запущеного коміту, який передає Render; без неї `"unknown"`
+ * (ADR 0025; docs/api.md).
  */
 export function loadConfig(env = process.env) {
   const dbPath = env.DB_PATH?.trim();
@@ -51,5 +55,6 @@ export function loadConfig(env = process.env) {
     host: env.HOST || DEFAULT_HOST,
     seed: seedFlag === "1",
     logLevel,
+    sha: env.RENDER_GIT_COMMIT?.trim() || UNKNOWN_SHA,
   };
 }

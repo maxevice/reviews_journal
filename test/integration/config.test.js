@@ -37,6 +37,7 @@ describe("config", () => {
       host: "127.0.0.1",
       seed: false,
       logLevel: "info",
+      sha: "unknown",
     });
   });
 
@@ -74,5 +75,17 @@ describe("config", () => {
   test("HOST: заданий — береться як є, порожній — 127.0.0.1", () => {
     assert.equal(loadConfig({ ...base, HOST: "0.0.0.0" }).host, "0.0.0.0");
     assert.equal(loadConfig({ ...base, HOST: "" }).host, "127.0.0.1");
+  });
+
+  test("Т24: RENDER_GIT_COMMIT — SHA без пробілів по краях; не задано чи порожній — unknown", () => {
+    assert.equal(
+      loadConfig({ ...base, RENDER_GIT_COMMIT: " abc123\n" }).sha,
+      "abc123",
+    );
+    assert.equal(loadConfig(base).sha, "unknown");
+    assert.equal(
+      loadConfig({ ...base, RENDER_GIT_COMMIT: "  " }).sha,
+      "unknown",
+    );
   });
 });

@@ -85,6 +85,7 @@ async function loadSeed({ users, catalog, reviews }) {
  * @param {object} [options.source] адаптер зовнішнього джерела (ADR 0011)
  * @param {{ now(): Date }} [options.clock]
  * @param {boolean} [options.seed] завантажити початкові дані (лише явно й лише в порожню БД)
+ * @param {string} [options.sha] SHA запущеного коміту для `GET /version` (з конфігурації)
  */
 export function buildApp({
   db,
@@ -92,6 +93,7 @@ export function buildApp({
   source = createFakeSource(),
   clock = systemClock,
   seed = false,
+  sha = "unknown",
 } = {}) {
   if (!db) throw new Error("buildApp: db is required");
   const app = Fastify({
@@ -140,6 +142,7 @@ export function buildApp({
   app.setNotFoundHandler(notFoundHandler);
 
   app.get("/health", async () => ({ status: "ok" }));
+  app.get("/version", async () => ({ sha }));
   app.register(usersRoutes({ service: users, authenticate }));
   app.register(catalogRoutes({ service: catalog, authenticate }));
   app.register(reviewsRoutes({ service: reviews, authenticate }));

@@ -18,6 +18,7 @@ try {
     db: createDb(database),
     logger: { level: config.logLevel },
     seed: config.seed,
+    sha: config.sha,
   });
   // Міграції — до прийому запитів, зі своїм bp `startup-<uuid>` (ADR 0012, 0014).
   runInProcessContext("startup", app.log, () => {

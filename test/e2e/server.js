@@ -9,7 +9,14 @@ const TIMEOUT_MS = 15_000;
 /** Запускає сервер з чистим оточенням: лише змінні, передані тестом. */
 export function startServer(env) {
   const base = { ...process.env };
-  for (const key of ["DB_PATH", "PORT", "HOST", "SEED", "LOG_LEVEL"]) {
+  for (const key of [
+    "DB_PATH",
+    "PORT",
+    "HOST",
+    "SEED",
+    "LOG_LEVEL",
+    "RENDER_GIT_COMMIT",
+  ]) {
     delete base[key];
   }
   const child = spawn(process.execPath, [SERVER], {
