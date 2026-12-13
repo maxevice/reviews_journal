@@ -161,3 +161,4 @@ export function buildApp({
 
   return app;
 }
+const unused = 1;
