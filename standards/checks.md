@@ -9,7 +9,7 @@
 - **pre-push** — увесь проєкт; можна довше.
 - **CI** — усе з hooks повторюється на всьому проєкті, плюс перевірки, що потребують мережі чи чистого середовища. Hook можна обійти (`--no-verify`), а коміт у вебінтерфейсі GitHub hooks не проходить зовсім, тож остаточний захист — CI ([ADR 0023](../adr/0023-ci-github-actions.md)). CI запускається на кожен PR у `main` і на кожен push у `main`.
 
-Hooks — власні скрипти в репозиторії (`core.hooksPath`), підключаються явною командою `npm run hooks:install` після `npm install` ([ADR 0007](../adr/0007-tooling.md)). Hooks лише викликають `npm run …`; CI — теж, крім `npm ci`, `npm audit` і `docker build`, для яких npm-скриптів немає;
+Hooks — власні скрипти в репозиторії (`core.hooksPath`), підключаються явною командою `npm run hooks:install` після `npm install` ([ADR 0007](../adr/0007-tooling.md)). Hooks лише викликають `npm run …`; CI — теж, крім `npm ci`, `npm audit` і `docker build`, для яких npm-скриптів немає; логіка перевірок написана на Node, щоб однаково працювати на Windows і Linux.
 
 ## Перевірки
 
