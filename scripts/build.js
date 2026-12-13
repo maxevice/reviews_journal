@@ -1,9 +1,11 @@
-// «Збірка»: кожен модуль має публічний вхід, і кожен файл у src/ імпортується без помилок
-// (spec, критерій 1; standards/checks.md, № 8).
+// «Збірка»: кожен модуль має публічний вхід, кожен файл у src/ імпортується без помилок,
+// версія Node у Dockerfile збігається з .node-version (spec, критерій 1; ADR 0024;
+// standards/checks.md, № 8).
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { nodeVersionMismatch } from "./node-version.js";
 
 const MODULES = [
   "users",
@@ -21,6 +23,12 @@ const modulesDir = path.join(src, "modules");
 const ENTRY = path.join(src, "server.js");
 
 const errors = [];
+
+const mismatch = nodeVersionMismatch(
+  readFileSync(path.join(root, "Dockerfile"), "utf8"),
+  readFileSync(path.join(root, ".node-version"), "utf8"),
+);
+if (mismatch) errors.push(mismatch);
 
 const actual = readdirSync(modulesDir, { withFileTypes: true })
   .filter((d) => d.isDirectory())

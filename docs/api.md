@@ -60,3 +60,14 @@
 | `GET /api/users/<ім'я>`          | —                                                                                         | `{ user: { name }, reviews: [Review без aspects], taste: [...] }`                                 |
 
 Профіль смаку (`taste`) — масив `{ aspect, name, n, r, small_sample, explanation }` за правилами [`taste-profile.md`](taste-profile.md); якщо даних недостатньо, `r` і `small_sample` — `null`.
+
+## Службові адреси
+
+Поза `/api/…`, без автентифікації.
+
+| Метод | Адреса     | Успіх                                                                                   |
+| ----- | ---------- | --------------------------------------------------------------------------------------- |
+| GET   | `/health`  | `200 {"status":"ok"}`                                                                   |
+| GET   | `/version` | `200 {"sha":"<SHA>"}` - коміт запущеної версії; локально, де SHA невідомий, `"unknown"` |
+
+SHA береться зі змінної середовища `RENDER_GIT_COMMIT` ([ADR 0025](../adr/0025-staging-render.md)).

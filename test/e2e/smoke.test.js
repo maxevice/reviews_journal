@@ -34,6 +34,28 @@ describe("smoke", () => {
     }
   });
 
+  test("Т24: GET /version returns RENDER_GIT_COMMIT, or unknown without it", async () => {
+    const cases = [
+      [{ RENDER_GIT_COMMIT: "0123456789abcdef" }, "0123456789abcdef"],
+      [{}, "unknown"],
+    ];
+    for (const [env, sha] of cases) {
+      const server = startServer({
+        DB_PATH: path.join(dir, `version-${sha}.sqlite`),
+        PORT: "0",
+        ...env,
+      });
+      try {
+        const url = await listeningUrl(server);
+        const res = await fetch(`${url}/version`);
+        assert.equal(res.status, 200);
+        assert.deepEqual(await res.json(), { sha });
+      } finally {
+        await server.stop();
+      }
+    }
+  });
+
   const failures = [
     ["DB_PATH is not set", () => ({})],
     [

@@ -8,6 +8,8 @@
 
 ## Статус
 
+Завдання 4: CI на GitHub Actions ([ADR 0023](adr/0023-ci-github-actions.md)) на кожен PR у `main` і кожен коміт у `main`; застосунок пакується в Docker-образ ([ADR 0024](adr/0024-container-image.md)) і після зеленого CI на `main` розгортається на стейдж Render ([ADR 0025](adr/0025-staging-render.md)). Зміни БД поділено на кроки: міграції структури до прийому запитів, індекси й оновлення даних — після ([ADR 0026](adr/0026-zero-downtime-migrations.md)). `GET /version` показує SHA запущеного коміту.
+
 Завдання 3: тести розкладено на unit (`taste`), інтеграційні (БД на файлі) і E2E (сервер окремим процесом), усі запускаються однією командою з перевіркою покриття; мутаційне тестування — Stryker ([ADR 0022](adr/0022-mutation-testing-stryker.md)).
 
 Завдання 2, етап B: усі ендпоінти з [`docs/api.md`](docs/api.md) працюють на SQLite (`DB_PATH`) з фейковим зовнішнім джерелом ([ADR 0018](adr/0018-external-source.md)). Схему створюють міграції з [`migrations/`](migrations/) при кожному старті ([ADR 0014](adr/0014-schema-migrations.md)); початкові дані — лише за прапорцем `SEED=1`.
@@ -16,7 +18,7 @@
 
 ## Вимоги
 
-- Node.js 26 (LTS); точна версія — у [`.node-version`](.node-version), її підхоплюють fnm і nvm-сумісні менеджери.
+- Node.js 26 (LTS); точна версія — у [`.node-version`](.node-version), її підхоплюють fnm і nvm-сумісні менеджери. Та сама версія стоїть у [`Dockerfile`](Dockerfile): міняти разом, розбіжність ловить `npm run build`.
 - npm ≥ 11.10.0 (потрібен для `min-release-age` у [`.npmrc`](.npmrc)).
 - Git; на Windows — Git for Windows (hooks виконуються його вбудованим `sh`).
 
@@ -42,15 +44,16 @@ npm start
 
 Приклад змінних — [`.env.example`](.env.example).
 
-| Змінна      | Обов'язкова | За замовчуванням | Призначення                                                                                                                                                   |
-| ----------- | ----------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DB_PATH`   | так         | —                | шлях до файлу SQLite                                                                                                                                          |
-| `PORT`      | ні          | `3000`           | порт HTTP-сервера (`0` — будь-який вільний)                                                                                                                   |
-| `HOST`      | ні          | `127.0.0.1`      | адреса, на якій слухає сервер                                                                                                                                 |
-| `SEED`      | ні          | `0`              | `1` — завантажити початкові дані                                                                                                                              |
-| `LOG_LEVEL` | ні          | `info`           | рівень логу: `fatal`, `error`, `warn`, `info`, `debug`, `trace` або `silent`; інше значення — застосунок не стартує; `debug` показує кожен запит до БД з `bp` |
+| Змінна              | Обов'язкова | За замовчуванням | Призначення                                                                                                                                                   |
+| ------------------- | ----------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB_PATH`           | так         | —                | шлях до файлу SQLite                                                                                                                                          |
+| `PORT`              | ні          | `3000`           | порт HTTP-сервера (`0` — будь-який вільний)                                                                                                                   |
+| `HOST`              | ні          | `127.0.0.1`      | адреса, на якій слухає сервер                                                                                                                                 |
+| `SEED`              | ні          | `0`              | `1` — завантажити початкові дані                                                                                                                              |
+| `LOG_LEVEL`         | ні          | `info`           | рівень логу: `fatal`, `error`, `warn`, `info`, `debug`, `trace` або `silent`; інше значення — застосунок не стартує; `debug` показує кожен запит до БД з `bp` |
+| `RENDER_GIT_COMMIT` | ні          | —                | SHA коміту для `GET /version`; задає Render, локально не потрібна (`"unknown"`)                                                                               |
 
-Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`.
+Перевірка: `GET http://127.0.0.1:3000/health` → `200 {"status":"ok"}`; `GET http://127.0.0.1:3000/version` → `200 {"sha":"unknown"}` (на стейджі — SHA коміту).
 
 Початкові дані (лише з `SEED=1` і лише в порожню БД; для локальної розробки й тестів): користувачі `alice`, `bob`, `carol` з паролями `alice-password`, `bob-password`, `carol-password`; тайтли 1–4 (Dune, Arrival, Dark, Hades); опубліковані рев'ю й чернетки. Приклад:
 
@@ -63,7 +66,16 @@ curl http://127.0.0.1:3000/api/users/alice
 
 Фейкове джерело (`source: "static"`) знає також `film-dune-1984`, `series-severance-2022`, `game-outer-wilds-2019`, `game-celeste-2018` для пошуку й імпорту.
 
-На старті застосунок відкриває файл БД (якщо його немає, SQLite створює новий), вмикає прагми з [`docs/er.md`](docs/er.md) і застосовує бракуючі міграції; версію схеми видно командою `PRAGMA user_version`. Якщо `DB_PATH` не задано, файл не відкривається, `SELECT 1` не проходить, міграція падає або схема файлу новіша за код, застосунок завершується з кодом 1. Поруч із файлом БД SQLite тримає `*-wal` і `*-shm` (режим WAL); вони в `.gitignore`.
+На старті застосунок відкриває файл БД (якщо його немає, SQLite створює новий), вмикає прагми з [`docs/er.md`](docs/er.md) і застосовує бракуючі міграції; версію схеми видно командою `PRAGMA user_version`. Якщо `DB_PATH` не задано, файл не відкривається, `SELECT 1` не проходить, міграція падає або схема файлу новіша за код, застосунок завершується з кодом 1.
+
+Порядок старту ([ADR 0026](adr/0026-zero-downtime-migrations.md)):
+
+1. міграції структури — нумеровані файли [`migrations/*.sql`](migrations/), лише ті, що ще не застосовані;
+2. сервер приймає запити;
+3. індекси — [`migrations/indexes/`](migrations/indexes/), лише `CREATE INDEX IF NOT EXISTS`, на кожному старті;
+4. оновлення даних — [`migrations/data/`](migrations/data/), на кожному старті; кожен файл ідемпотентний і змінює невеликий пакет рядків, а застосунок повторює його окремими транзакціями, доки пакет щось змінює (не більше 1000 разів).
+
+Помилка кроків 3–4 пишеться в лог (рівень `error`, `bp` `startup-…`, поле `migration`), сервер працює далі, а на наступному старті крок повторюється. Початкові дані (`SEED`) — не міграція. Поруч із файлом БД SQLite тримає `*-wal` і `*-shm` (режим WAL); вони в `.gitignore`.
 
 Щоб побачити запити до БД у лозі: `LOG_LEVEL=debug npm start` (на Windows — `LOG_LEVEL=debug` у `.env`).
 
@@ -71,16 +83,18 @@ curl http://127.0.0.1:3000/api/users/alice
 
 Повний перелік і причини — [`standards/checks.md`](standards/checks.md). Hooks — [`.githooks/`](.githooks/), логіка перевірок — [`scripts/`](scripts/). Тести — [нижче](#тести).
 
-| Команда                       | Що робить                                                                        | Hook       |
-| ----------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті                    | pre-commit |
-| `npm run format:check:staged` | Prettier для змінених файлів                                                     | pre-commit |
-| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                            | pre-commit |
-| `npm run check:commit-msg`    | conventional commits                                                             | commit-msg |
-| `npm run lint`                | ESLint для всього проєкту                                                        | pre-push   |
-| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                             | pre-push   |
-| `npm test`                    | те саме, що `npm run test:all`: усі тести з перевіркою покриття                  | pre-push   |
-| `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок | pre-push   |
+| Команда                       | Що робить                                                                                                                                               | Hook       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `npm run check:forbidden`     | відхиляє `.env`, `*.db`, `*.sqlite`, `node_modules/` у коміті                                                                                           | pre-commit |
+| `npm run format:check:staged` | Prettier для змінених файлів                                                                                                                            | pre-commit |
+| `npm run lint:staged`         | ESLint (включно з межами модулів) для змінених файлів                                                                                                   | pre-commit |
+| `npm run check:commit-msg`    | conventional commits                                                                                                                                    | commit-msg |
+| `npm run lint`                | ESLint для всього проєкту                                                                                                                               | pre-push   |
+| `npm run format:check`        | Prettier для всього проєкту, включно з переносами LF                                                                                                    | pre-push   |
+| `npm test`                    | те саме, що `npm run test:all`: усі тести з перевіркою покриття                                                                                         | pre-push   |
+| `npm run build`               | сім модулів мають `index.js`, кожен файл [`src/`](src/) імпортується без помилок, версія Node у [`Dockerfile`](Dockerfile) збігається з `.node-version` | pre-push   |
+
+Лише в CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): `npm ci`, `npm run check:forbidden -- --range <base>..<head>` (файли кожного коміту PR: файл, доданий і видалений усередині PR, теж ловиться), `npm run check:commit-msg -- --range <base>..<head>` (кожен коміт PR), `docker build`, `npm audit --omit=dev --audit-level=high`.
 
 Межі модулів (хто кого може імпортувати) і правило «`node:sqlite` лише в репозиторіях і `shared/db`» задано в [`eslint.config.js`](eslint.config.js) за [`docs/architecture.md`](docs/architecture.md).
 
@@ -92,16 +106,16 @@ curl http://127.0.0.1:3000/api/users/alice
 npm run test:all
 ```
 
-| Команда                    | Що запускає                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8)    |
-| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9) |
-| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); smoke-тест                          |
-| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                    |
-| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/)); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12)                     |
-| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                            |
+| Команда                    | Що запускає                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8)                                                                 |
+| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9); індекси й оновлення даних після старту (Т26, Т27)           |
+| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); порядок старту й індекс, що не створився (Т26); smoke-тест                                       |
+| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                                                                                 |
+| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/), [`test/scripts/`](test/scripts/) — перевірки CI по комітах і звірка версії Node); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12) |
+| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                                                                                         |
 
-[`test/api/`](test/api/) — тести API за критеріями Завдання 2 через `fastify.inject` на SQLite `:memory:`; не змінюються (Т16). Спільні хелпери — [`test/helpers.js`](test/helpers.js).
+[`test/api/`](test/api/) — тести API за критеріями Завдання 2 через `fastify.inject` на SQLite `:memory:`; не змінюються (Т16), лише додано `version.test.js` (Т24). Спільні хелпери — [`test/helpers.js`](test/helpers.js).
 
 ### Мутаційне тестування
 
@@ -113,7 +127,7 @@ Stryker з tap-runner ([ADR 0022](adr/0022-mutation-testing-stryker.md)), кон
 
 ### Окремий критерій
 
-Тест кожного критерію названо з його номера: 1–16 і Т1–Т7 - docs/spec-task-2.md, з Т8 - spec.md. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
+Тест кожного критерію названо з його номера: 1–16 і Т1–Т7 - docs/spec-task-2.md, Т8–Т17 - docs/spec-task-3.md, Т18–Т28 - spec.md. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
 
 ```bash
 node --test --test-name-pattern="критерій 13:" "test/**/*.test.js"
@@ -122,12 +136,28 @@ node --test --test-name-pattern="Т4:" "test/**/*.test.js"
 
 Т3 перевіряється не одним прогоном, а порівнянням етапів: `git checkout 3b0044c && npm test` і `git diff --stat 3b0044c..HEAD -- test/api/`.
 
+## CI і розгортання
+
+CI — [`.github/workflows/ci.yml`](.github/workflows/ci.yml), job `ci`: на кожен PR у `main` і кожен push у `main`. Без зеленого `ci` PR не змерджити, прямий push у `main` заборонено ([`standards/checks.md`](standards/checks.md), «Політика мерджа»).
+
+Образ ([`Dockerfile`](Dockerfile)) — локально, якщо встановлено Docker:
+
+```sh
+docker build -t reviews-journal .
+docker run --rm -p 3000:3000 -e DB_PATH=/app/data/reviews.sqlite -e SEED=1 reviews-journal
+```
+
+У Git Bash на Windows перед `docker run` — `export MSYS_NO_PATHCONV=1`, інакше `/app/data/…` перетвориться на шлях Windows. В образі лише `package.json`, lock-файл, `src/` і `migrations/` ([`.dockerignore`](.dockerignore)); процес працює від користувача `node`, `HOST=0.0.0.0`; файл БД — у `/app/data/`. `DB_PATH` образ не задає.
+
+Стейдж — Render ([ADR 0025](adr/0025-staging-render.md)): після зеленого CI на коміті в `main` Render сам збирає образ із того самого Dockerfile і перемикає трафік на новий контейнер лише після успішного `GET /health`. БД стейджу порожня після кожного деплою, рестарту й засинання. Що зараз запущено: `curl https://<стейдж>/version`.
+
 ## Документація
 
 - [`spec.md`](spec.md) — специфікація поточного етапу
 - [docs/spec-task-2.md](docs/spec-task-2.md) — специфікація Завдання 2
+- [docs/spec-task-3.md](docs/spec-task-3.md) — специфікація Завдання 3
 - [`docs/`](docs/) — [архітектура](docs/architecture.md), [ER-діаграма](docs/er.md), [API](docs/api.md), [помилки](docs/errors.md), [що поза обсягом](docs/scope.md), [аудит](docs/audit.md)
 - [`adr/`](adr/) — архітектурні рішення ([перелік](adr/README.md))
 - [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)
-- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md); етап B — [рішення](ai/stage-b-decisions.md) і [відкриті питання](ai/stage-b-questions.md); Завдання 3 — [рішення](ai/task-3-decisions.md), [питання](ai/task-3-questions.md) і [чернетка розбору мутантів](ai/task-3-mutation-draft.md)
+- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md); етап B — [рішення](ai/stage-b-decisions.md) і [відкриті питання](ai/stage-b-questions.md); Завдання 3 — [рішення](ai/task-3-decisions.md), [питання](ai/task-3-questions.md) і [чернетка розбору мутантів](ai/task-3-mutation-draft.md); Завдання 4 — [рішення](ai/task-4-decisions.md) і [питання](ai/task-4-questions.md)
 - [`CLAUDE.md`](CLAUDE.md) — інструкції для агента

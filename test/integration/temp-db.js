@@ -6,11 +6,10 @@ import path from "node:path";
 import { after, before } from "node:test";
 import {
   createDb,
-  migrateDatabase,
   openDatabase,
   runInProcessContext,
 } from "../../src/modules/shared/index.js";
-import { createTestStorage } from "../helpers.js";
+import { createTestStorage, migrateAll } from "../helpers.js";
 
 /**
  * Тимчасова папка на час файлу тестів. `file(name)` — шлях до нового файлу БД у ній.
@@ -31,12 +30,11 @@ export function useTempDir(prefix) {
 }
 
 /**
- * Відкриває файл і застосовує міграції, як src/server.js на старті,
+ * Відкриває файл і проходить усі кроки змін БД, як src/server.js на старті (ADR 0026),
  * і повертає тестову обгортку (docs/architecture.md).
  */
-export function openMigratedFile(file, options) {
-  const database = openDatabase(file, options);
-  migrateDatabase(database);
+export async function openMigratedFile(file, options) {
+  const database = await migrateAll(openDatabase(file, options));
   return createTestStorage(createDb(database));
 }
 

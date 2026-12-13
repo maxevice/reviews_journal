@@ -27,6 +27,8 @@ const DEPENDS_ON = {
 const SHARED_DB_EXPORTS = [
   "openDatabase",
   "migrateDatabase",
+  "buildIndexes",
+  "updateData",
   "createDb",
   "sql",
 ];

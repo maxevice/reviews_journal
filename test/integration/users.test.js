@@ -23,7 +23,7 @@ describe("users", () => {
       VALUES ('legacy', 'bcrypt$c2FsdA==$aGFzaA==', '2026-01-01T00:00:00.000Z')`);
     database.close();
 
-    const storage = openMigratedFile(file);
+    const storage = await openMigratedFile(file);
     const app = buildApp({ db: storage, logger: false });
     await app.ready();
     try {

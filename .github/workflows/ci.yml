@@ -1,0 +1,62 @@
+# CI (ADR 0023; standards/checks.md): ті самі npm-скрипти, що й hooks, на всьому проєкті,
+# плюс npm ci, npm audit і збирання образу. Job `ci` — обов'язкова перевірка в правилах гілки
+# main; при перейменуванні job правила треба оновити. Прогін на коміті в main — перевірка,
+# на яку чекає Render перед розгортанням (ADR 0025). Секретів БД і кроків SSH тут немає (Т25).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    env:
+      # Коміти, які перевіряються по одному: PR — коміти PR; push у main — коміти,
+      # що прийшли цим push (spec, Т19).
+      COMMITS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      COMMITS_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      # Дії з маркетплейсу закріплено комітом; версія — у коментарі (ADR 0023).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Повна історія: перевірка повідомлень проходить по кожному коміту PR.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Залежності з нуля, узгодженість lock-файлу (№ 10)
+        run: npm ci
+
+      - name: Заборонені файли в кожному коміті (№ 3)
+        run: npm run check:forbidden -- --range "$COMMITS_BASE..$COMMITS_HEAD"
+
+      - name: Повідомлення кожного коміту (№ 4)
+        run: npm run check:commit-msg -- --range "$COMMITS_BASE..$COMMITS_HEAD"
+
+      - name: Форматування (№ 6)
+        run: npm run format:check
+
+      - name: Лінт, включно з межами модулів (№ 5)
+        run: npm run lint
+
+      - name: Збірка, зокрема версія Node у Dockerfile (№ 8)
+        run: npm run build
+
+      - name: Збирання Docker-образу (№ 8, ADR 0024)
+        run: docker build --tag reviews-journal:ci .
+
+      - name: Усі тести з покриттям (№ 7)
+        run: npm test
+
+      - name: Вразливості залежностей застосунку (№ 9)
+        run: npm audit --omit=dev --audit-level=high

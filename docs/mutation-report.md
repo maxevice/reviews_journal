@@ -1,6 +1,6 @@
 # Звіт мутаційного тестування
 
-До [`spec.md`](../spec.md), Т13–Т15. Робочий розбір з номером кожного мутанта — [`ai/task-3-mutation-draft.md`](../ai/task-3-mutation-draft.md).
+До [`spec-task-3.md`](spec-task-3.md), Т13–Т15. Робочий розбір з номером кожного мутанта — [`ai/task-3-mutation-draft.md`](../ai/task-3-mutation-draft.md).
 
 ## Як запускається
 
