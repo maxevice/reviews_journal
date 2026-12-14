@@ -29,7 +29,7 @@ function scenarioMarkdown(scenario, settings) {
   const lines = [
     `## ${scenario.title} (\`${scenario.name}\`)`,
     "",
-    `Повторів: ${settings.repeats[kind]}; прогрів ${settings.warmupSeconds} с, вимір ${settings.durationSeconds[kind]} с.`,
+    `Повторів: ${settings.repeats[kind]}; прогрів ${settings.warmupSeconds} с, вимір ${settings.durationSeconds[kind]} с; вимір починається, коли сервер відповів на всі запити прогріву; таймаут запиту ${settings.requestTimeoutSeconds} с.`,
     "",
     "| Ендпоінт | Запитів/с | p50, мс | p95, мс | p99, мс | Помилки |",
     "| --- | --- | --- | --- | --- | --- |",
@@ -68,7 +68,7 @@ export function toMarkdown(report) {
   const lines = [
     "# Звіт навантаження",
     "",
-    "Згенеровано `npm run load` (spec, Т30–Т32; ADR 0027). Кожне число — медіана повторів, у дужках мінімум і максимум. Перцентилі — з часу відповідей 2xx; помилки — відповіді не 2xx і обриви з'єднання.",
+    "Згенеровано `npm run load` (spec, Т30–Т32; ADR 0027). Кожне число — медіана повторів, у дужках мінімум і максимум. Перцентилі — з часу відповідей 2xx; помилки — відповіді не 2xx і обриви з'єднання. Затримка циклу подій «—» — за вимір `monitorEventLoopDelay` не записав жодного семпла (цикл заблоковано майже весь вимір).",
     "",
     `- Коміт (\`GET /version\`): \`${meta.sha}\`${meta.dirty ? " — **є незакомічені зміни**" : ""}`,
     `- Node ${meta.node}, ${meta.platform}`,

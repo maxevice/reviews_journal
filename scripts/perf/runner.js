@@ -16,6 +16,10 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 /** Тривалості й повтори за spec, розділ 5. */
 export const DEFAULTS = {
   warmup: 5,
+  // Таймаут запиту в autocannon (за замовчуванням 10 с). Черга до списку за аспектом —
+  // ~10 с, і з 10 с autocannon рвав би з'єднання й слав новий запит, поки сервер ще робить
+  // старий: обрив і зайва робота — артефакт генератора, а не сервера.
+  timeoutSeconds: 60,
   duration: { default: 30, endpoints: 15 },
   repeats: { default: 5, endpoints: 3 },
 };
@@ -139,12 +143,65 @@ function createCollector() {
   };
 }
 
+// Прогрів довше за це (запити прогріву + їхні відповіді) — помилка: сервер завис.
+const DRAIN_LIMIT_S = 300;
+
+/**
+ * Прогрів (spec, розділ 5): `seconds` з'єднання шлють запити, далі нових запитів не шлють і
+ * чекають відповіді на запит у дорозі. Прогін закінчується, коли сервер відповів на всі
+ * запити прогріву, — лише тоді починається вимір. Інакше сервер доробляв би чергу прогріву
+ * вже під час виміру: для списку за аспектом це до ~10 с (10 з'єднань × ~1 с).
+ * autocannon закриває з'єднання, коли кількість його відповідей досягла `responseMax`
+ * (параметр `maxConnectionRequests`); тут `responseMax` виставляється на межі прогріву —
+ * рівним кількості вже надісланих запитів.
+ */
+export function runWarmup(url, part, seconds) {
+  return new Promise((resolve, reject) => {
+    let draining = false;
+    const clients = new Set();
+    const finishAfterInFlight = (client) => {
+      client.responseMax = client.reqsMade;
+    };
+    const instance = autocannon(
+      {
+        url,
+        connections: part.connections,
+        timeout: DEFAULTS.timeoutSeconds,
+        duration: seconds + DRAIN_LIMIT_S,
+        requests: part.requests,
+      },
+      (err, result) => {
+        clearTimeout(timer);
+        if (err) return reject(err);
+        if (result.duration >= seconds + DRAIN_LIMIT_S - 1) {
+          return reject(
+            new Error(`прогрів не завершився за ${DRAIN_LIMIT_S} с після межі`),
+          );
+        }
+        resolve(result);
+      },
+    );
+    // Відповідь — подія з'єднання; autocannon викликає її до того, як шле наступний запит.
+    instance.on("response", (client) => {
+      if (draining) finishAfterInFlight(client);
+      else clients.add(client);
+    });
+    // З'єднання, що ще не отримало жодної відповіді, має один запит у дорозі; воно закриється
+    // після своєї першої відповіді через гілку `draining` вище.
+    const timer = setTimeout(() => {
+      draining = true;
+      for (const client of clients) finishAfterInFlight(client);
+    }, seconds * 1000);
+  });
+}
+
 function runPart(url, part, seconds, collector) {
   return new Promise((resolve, reject) => {
     const instance = autocannon(
       {
         url,
         connections: part.connections,
+        timeout: DEFAULTS.timeoutSeconds,
         duration: seconds,
         requests: collector
           ? part.requests.map((r) => ({
@@ -188,7 +245,7 @@ export async function runRepeat({
     const parts = group.parts(dataMeta);
     for (const part of parts) await part.setup?.(server.url);
     if (warmup > 0) {
-      await Promise.all(parts.map((p) => runPart(server.url, p, warmup)));
+      await Promise.all(parts.map((p) => runWarmup(server.url, p, warmup)));
     }
     const collector = createCollector();
     await server.startProbe();
@@ -272,6 +329,7 @@ export async function runScenarios({
   const startedAt = new Date().toISOString();
   const settings = {
     warmupSeconds: overrides.warmup ?? DEFAULTS.warmup,
+    requestTimeoutSeconds: DEFAULTS.timeoutSeconds,
     durationSeconds: {
       default: overrides.duration ?? DEFAULTS.duration.default,
       endpoints: overrides.duration ?? DEFAULTS.duration.endpoints,
