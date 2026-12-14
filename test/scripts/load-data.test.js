@@ -1,4 +1,5 @@
 // Т29: `npm run load:data` генерує БД заданого обсягу; повторний запуск дає ті самі дані.
+// Т39: згенерована БД одразу має заповнені агрегати списку за аспектом.
 // Генератор запускається окремим процесом, як `npm run load:data`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -7,6 +8,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { openDatabase } from "../../src/modules/shared/index.js";
+import { aspectKeys, recomputed } from "../integration/rankings-setup.js";
 
 const SCRIPT = fileURLToPath(
   new URL("../../scripts/perf/data.js", import.meta.url),
@@ -59,5 +62,27 @@ describe("дані для виміру", () => {
     // аспектів, тож у середньому близько 6,5 оцінки на рев'ю.
     const perReview = meta.counts.review_aspects / VOLUME.reviews;
     assert.ok(perReview > 5.5 && perReview < 7.5, `${perReview}`);
+  });
+
+  test("Т39: агрегати згенерованої БД збігаються з перерахунком за запитом з docs/er.md", async () => {
+    const file = path.join(dir, "aggregates.db");
+    const meta = await generate("aggregates.db");
+    assert.ok(meta.counts.ranking_aggregates > 0);
+    const database = openDatabase(file);
+    try {
+      for (const aspect of aspectKeys(database)) {
+        const stored = database
+          .prepare(
+            `SELECT title_id, name, year, type, poster_url, avg_score, ratings
+             FROM ranking_aggregates WHERE aspect = ?
+             ORDER BY avg_score DESC, name_key, year, title_id`,
+          )
+          .all(aspect)
+          .map((r) => Object.values(r));
+        assert.deepEqual(stored, recomputed(database, aspect), aspect);
+      }
+    } finally {
+      database.close();
+    }
   });
 });
