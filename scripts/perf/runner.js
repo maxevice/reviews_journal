@@ -108,6 +108,13 @@ function createCollector() {
   const endpointOf = (client) => client.requestIterator.context.endpoint;
   return {
     byEndpoint,
+    /**
+     * Ендпоінт, на який пішов запит: рядок є в повторі, навіть якщо за вимір не прийшло
+     * жодної відповіді (тоді 0 запитів за секунду, перцентилів немає).
+     */
+    sent(endpoint) {
+      slot(endpoint);
+    },
     get attributedErrors() {
       return attributedErrors;
     },
@@ -139,7 +146,16 @@ function runPart(url, part, seconds, collector) {
         url,
         connections: part.connections,
         duration: seconds,
-        requests: part.requests,
+        requests: collector
+          ? part.requests.map((r) => ({
+              ...r,
+              setupRequest(req, context) {
+                const out = r.setupRequest(req, context);
+                collector.sent(context.endpoint);
+                return out;
+              },
+            }))
+          : part.requests,
       },
       (err, result) => (err ? reject(err) : resolve(result)),
     );
