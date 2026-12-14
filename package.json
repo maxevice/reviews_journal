@@ -27,6 +27,7 @@
     "load:data": "node scripts/perf/data.js",
     "load": "node scripts/perf/load.js",
     "profile": "node scripts/perf/profile.js",
+    "explain": "node scripts/perf/explain.js",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
