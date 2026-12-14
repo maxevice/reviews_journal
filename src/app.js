@@ -1,3 +1,4 @@
+import { createRankings } from "@reviews-journal/rankings";
 import Fastify, { LogController } from "fastify";
 import {
   catalogRoutes,
@@ -7,7 +8,10 @@ import {
   SEED_TITLES,
 } from "./modules/catalog/index.js";
 import { createPagesService, pagesRoutes } from "./modules/pages/index.js";
-import { createRankingsService } from "./modules/rankings/index.js";
+import {
+  createRankingsRepository,
+  createRankingsService,
+} from "./modules/rankings/index.js";
 import {
   createReviewsRepository,
   createReviewsService,
@@ -38,13 +42,25 @@ import {
  * Єдина точка створення репозиторіїв (ADR 0012, 0015): усі — на SQLite.
  * `db` — обгортка БД з `shared`, через яку йде кожен запит (логування з `bp`, транзакції);
  * тести підставляють свою обгортку з методами лише для тестів (docs/architecture.md).
+ *
+ * Бібліотека rankings (ADR 0030): сховище — SQL-сховище модуля `rankings`, довідник
+ * аспектів — репозиторій `reviews`; репозиторій `reviews` отримує `applyReviewChange`
+ * і викликає його у своїх транзакціях. Порядок важливий: бібліотека створюється раніше
+ * за репозиторій `reviews`, тож довідник звертається до нього лише під час виклику.
  */
 function createRepositories(db) {
-  return {
+  const repos = {
     users: createUsersRepository(db),
     catalog: createCatalogRepository(db),
-    reviews: createReviewsRepository(db),
   };
+  const rankings = createRankings({
+    store: createRankingsRepository(db),
+    aspects: { get: (key) => repos.reviews.getAspect(key) },
+  });
+  repos.reviews = createReviewsRepository(db, {
+    applyReviewChange: rankings.applyReviewChange,
+  });
+  return { repos, rankings };
 }
 
 /**
@@ -110,12 +126,12 @@ export function buildApp({
   // docs/errors.md: тіло не JSON — 415. Fastify типово розбирає ще й text/plain.
   app.removeContentTypeParser("text/plain");
 
-  const repos = createRepositories(db);
+  const { repos, rankings: rankingsLibrary } = createRepositories(db);
 
   const users = createUsersService({ repo: repos.users, clock });
   const catalog = createCatalogService({ repo: repos.catalog, source, clock });
   const reviews = createReviewsService({ repo: repos.reviews, catalog, clock });
-  const rankings = createRankingsService({ reviews });
+  const rankings = createRankingsService({ rankings: rankingsLibrary });
   const taste = createTasteService({ reviews });
   const pages = createPagesService({
     catalog,

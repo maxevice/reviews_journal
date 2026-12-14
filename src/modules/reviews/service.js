@@ -1,5 +1,5 @@
 // Сервіс `reviews`: чернетка, публікація, редагування, видалення (spec, сценарії 3–6)
-// і функції читання для `rankings`, `taste`, `pages` (ADR 0003, 0009).
+// і функції читання для `taste` і `pages` (ADR 0003, 0009).
 // Оцінки на вході й виході сервісу — півоцінки 2–20; перетворення — на межі API (ADR 0010).
 import {
   ConflictError,
@@ -165,14 +165,8 @@ export function createReviewsService({ repo, catalog, clock }) {
     async listPublishedByAuthor(authorId) {
       return repo.listPublishedByAuthor(authorId);
     },
-    async aspectRanking(aspect, { limit, offset }) {
-      return repo.aspectRanking(aspect, limit, offset);
-    },
     async tastePairs(authorId) {
       return repo.tastePairs(authorId);
-    },
-    async getAspect(key) {
-      return repo.getAspect(key);
     },
   };
 }

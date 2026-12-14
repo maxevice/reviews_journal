@@ -1,6 +1,8 @@
 // Репозиторій `reviews` на SQLite (ADR 0013, 0015).
 // Таблиці: review_titles, reviews, review_aspects, aspects (docs/er.md).
 // Оцінки тут — цілі півоцінки 2–20 (ADR 0010).
+// Агрегати списку за аспектом змінює порт бібліотеки rankings `applyReviewChange` у транзакції
+// цього репозиторію; що він робить, репозиторій не знає й SQL до таблиці rankings не пише (ADR 0030).
 import { sql } from "../shared/index.js";
 
 const UNIQUE_CONSTRAINT = 2067; // SQLITE_CONSTRAINT_UNIQUE
@@ -46,7 +48,55 @@ const aspectsJson = (aspects) =>
     })),
   );
 
-export function createReviewsRepository(db) {
+/**
+ * Рядки «опубліковане рев'ю з оцінками аспектів» → стан для порту rankings або `null`,
+ * якщо рев'ю не опубліковане чи його немає.
+ */
+function toPublished(rows) {
+  if (rows.length === 0) return null;
+  const [first] = rows;
+  return {
+    title: {
+      id: first.title_id,
+      name: first.name,
+      year: first.year,
+      type: first.type,
+      poster_url: first.poster_url,
+    },
+    aspects: rows
+      .filter((row) => row.aspect !== null)
+      .map((row) => ({ aspect: row.aspect, score: row.score })),
+  };
+}
+
+/**
+ * Стан після зміни аспектів: upsert з `list` поверх `before`; аспект з `score: null`
+ * (прибраний чи лише з коментарем) в оцінки не входить — як `upsertAspects`.
+ */
+function withAspectChanges(before, list) {
+  const scores = new Map(before.aspects.map((a) => [a.aspect, a.score]));
+  for (const { aspect, score } of list) {
+    if (score === null) scores.delete(aspect);
+    else scores.set(aspect, score);
+  }
+  return {
+    title: before.title,
+    aspects: [...scores].map(([aspect, score]) => ({ aspect, score })),
+  };
+}
+
+/**
+ * @param {object} db обгортка БД з `shared`
+ * @param {object} ports
+ * @param {(before: object | null, after: object | null) => void} ports.applyReviewChange
+ *   порт бібліотеки rankings: опубліковане рев'ю було `before`, стало `after` (ADR 0030)
+ */
+export function createReviewsRepository(db, { applyReviewChange }) {
+  if (typeof applyReviewChange !== "function") {
+    throw new TypeError(
+      "createReviewsRepository: applyReviewChange is required",
+    );
+  }
   let aspectCache = null;
 
   /** Довідник аспектів: читається один раз — змінити його може лише міграція (ADR 0014). */
@@ -92,6 +142,22 @@ export function createReviewsRepository(db) {
       FROM reviews r JOIN review_titles rt ON rt.title_id = r.title_id
       WHERE r.id = ${id}`);
     return row ? toReview(row) : null;
+  }
+
+  /**
+   * Опубліковане рев'ю з оцінками аспектів (docs/er.md, «Агрегати»): один запит;
+   * `null`, якщо рев'ю не опубліковане чи його немає.
+   */
+  function findPublished(id) {
+    return toPublished(
+      db.all(sql`
+        SELECT rt.title_id, rt.name, rt.year, rt.type, rt.poster_url, ra.aspect, ra.score
+        FROM reviews r
+        JOIN review_titles rt ON rt.title_id = r.title_id
+        LEFT JOIN review_aspects ra ON ra.review_id = r.id AND ra.score IS NOT NULL
+        WHERE r.id = ${id} AND r.status = 'published'
+        ORDER BY ra.aspect`),
+    );
   }
 
   /** Upsert аспектів; аспект з `score` і `comment` = null видаляється (docs/api.md). */
@@ -158,9 +224,10 @@ export function createReviewsRepository(db) {
       return review ? withAspects([review])[0] : null;
     },
 
-    /** Транзакція (сценарій 5): UPDATE reviews + upsert аспектів. */
+    /** Транзакція (сценарій 5): UPDATE reviews + upsert аспектів; агрегати, якщо опубліковане. */
     updateReview(id, fields, list, now) {
       db.transaction(() => {
+        const before = list.length > 0 ? findPublished(id) : null;
         db.run(sql`
           UPDATE reviews
           SET score = ${fields.score}, text = ${fields.text},
@@ -168,23 +235,32 @@ export function createReviewsRepository(db) {
               rewatch_comment = ${fields.rewatch_comment}, updated_at = ${now}
           WHERE id = ${id}`);
         if (list.length > 0) upsertAspects(id, list);
+        if (before) applyReviewChange(before, withAspectChanges(before, list));
       });
     },
 
-    /** Умовний UPDATE з docs/er.md; кількість змінених рядків (0 або 1). */
+    /** Умовний UPDATE з docs/er.md і агрегати в одній транзакції; кількість змінених рядків (0 або 1). */
     publishReview(id, authorId, now) {
-      return db.run(sql`
-        UPDATE reviews
-        SET status = 'published', published_at = ${now}, updated_at = ${now}
-        WHERE id = ${id} AND author_id = ${authorId}
-          AND status = 'draft' AND score IS NOT NULL`).changes;
+      return db.transaction(() => {
+        const { changes } = db.run(sql`
+          UPDATE reviews
+          SET status = 'published', published_at = ${now}, updated_at = ${now}
+          WHERE id = ${id} AND author_id = ${authorId}
+            AND status = 'draft' AND score IS NOT NULL`);
+        if (changes === 1) applyReviewChange(null, findPublished(id));
+        return changes;
+      });
     },
 
-    /** Умовний DELETE свого рев'ю; аспекти — каскадом (ADR 0021). 0 або 1. */
+    /** Умовний DELETE свого рев'ю; аспекти — каскадом (ADR 0021); агрегати в тій самій транзакції. 0 або 1. */
     deleteReview(id, authorId) {
-      return db.run(sql`
-        DELETE FROM reviews WHERE id = ${id} AND author_id = ${authorId}`)
-        .changes;
+      return db.transaction(() => {
+        const before = findPublished(id);
+        const { changes } = db.run(sql`
+          DELETE FROM reviews WHERE id = ${id} AND author_id = ${authorId}`);
+        if (changes === 1 && before) applyReviewChange(before, null);
+        return changes;
+      });
     },
 
     /** Усі рев'ю автора разом із чернетками, з аспектами; за id за спаданням. */
@@ -218,40 +294,6 @@ export function createReviewsRepository(db) {
         WHERE r.title_id = ${titleId} AND r.status = 'published'
         ORDER BY r.published_at DESC, r.id DESC`);
       return withAspects(rows.map(toReview));
-    },
-
-    /**
-     * Список за аспектом (docs/er.md): агрегат + COUNT для пагінації.
-     * `avg_half` — середнє на шкалі 2–20.
-     */
-    aspectRanking(aspect, limit, offset) {
-      const rows = db.all(sql`
-        SELECT rt.title_id, rt.name, rt.year, rt.type, rt.poster_url,
-               AVG(ra.score) AS avg_score, COUNT(*) AS ratings
-        FROM review_aspects ra
-        JOIN reviews r        ON r.id = ra.review_id AND r.status = 'published'
-        JOIN review_titles rt ON rt.title_id = r.title_id
-        WHERE ra.aspect = ${aspect} AND ra.score IS NOT NULL
-        GROUP BY rt.title_id
-        ORDER BY avg_score DESC, unicode_lower(rt.name), rt.year, rt.title_id
-        LIMIT ${limit} OFFSET ${offset}`);
-      const { total } = db.get(sql`
-        SELECT COUNT(DISTINCT r.title_id) AS total
-        FROM review_aspects ra
-        JOIN reviews r ON r.id = ra.review_id AND r.status = 'published'
-        WHERE ra.aspect = ${aspect} AND ra.score IS NOT NULL`);
-      const items = rows.map((row) => ({
-        title: {
-          id: row.title_id,
-          name: row.name,
-          year: row.year,
-          type: row.type,
-          poster_url: row.poster_url,
-        },
-        avg_half: row.avg_score,
-        ratings: row.ratings,
-      }));
-      return { items, total };
     },
 
     /** Пари (оцінка аспекту, загальна оцінка) з опублікованих рев'ю автора (docs/er.md). */

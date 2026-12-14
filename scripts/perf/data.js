@@ -6,7 +6,9 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { createRankings } from "@reviews-journal/rankings";
 import { createCatalogRepository } from "../../src/modules/catalog/index.js";
+import { createRankingsRepository } from "../../src/modules/rankings/index.js";
 import { createReviewsRepository } from "../../src/modules/reviews/index.js";
 import {
   buildIndexes,
@@ -130,11 +132,19 @@ export async function generate({
   try {
     migrateDatabase(database);
     const db = createDb(database);
+    // Публікація змінює агрегати списку за аспектом через бібліотеку rankings, як у
+    // застосунку (src/app.js, ADR 0030): файл одразу має заповнені агрегати (Т39).
     const repos = {
       users: createUsersRepository(db),
       catalog: createCatalogRepository(db),
-      reviews: createReviewsRepository(db),
     };
+    const rankings = createRankings({
+      store: createRankingsRepository(db),
+      aspects: { get: (key) => repos.reviews.getAspect(key) },
+    });
+    repos.reviews = createReviewsRepository(db, {
+      applyReviewChange: rankings.applyReviewChange,
+    });
     await runInProcessContext("load-data", silentLogger, async () => {
       published = db.transaction(() =>
         fill(repos, { users, titles, reviews, seed, passwordHash }),
