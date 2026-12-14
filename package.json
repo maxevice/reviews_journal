@@ -24,6 +24,7 @@
     "test:all": "npm run test:unit && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-branches=96 \"test/**/*.test.js\"",
     "test": "npm run test:all",
     "mutation": "stryker run",
+    "load:data": "node scripts/perf/data.js",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {

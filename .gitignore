@@ -10,3 +10,6 @@ node_modules/
 *.sqlite-shm
 reports/
 .stryker-tmp/
+# Дані й CPU-профілі для виміру (ADR 0027): генеруються командами, не комітяться.
+perf/data/
+*.cpuprofile
