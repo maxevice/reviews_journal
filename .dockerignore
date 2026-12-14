@@ -1,6 +1,9 @@
-# В образ потрапляє лише перелічене в ADR 0024: усе інше виключено.
+# В образ потрапляє лише перелічене в ADR 0024 і бібліотека rankings (ADR 0029): усе інше виключено.
 *
 !package.json
 !package-lock.json
 !src/
 !migrations/
+!packages/
+packages/*/test/
+packages/*/tsconfig.json
