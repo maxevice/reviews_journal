@@ -28,7 +28,7 @@ SQL до таблиць модуля пише лише репозиторій ц
 
 ## Схема
 
-Кожне з'єднання вмикає `PRAGMA foreign_keys = ON` (без неї не працюють зовнішні ключі й каскадне видалення), `journal_mode = WAL`, `synchronous = NORMAL` і `busy_timeout = 5000` мс.
+Кожне з'єднання вмикає `PRAGMA foreign_keys = ON` (без неї не працюють зовнішні ключі й каскадне видалення), `journal_mode = WAL`, `synchronous = NORMAL`, `busy_timeout = 5000` мс і `cache_size = -65536` (кеш сторінок 64 МБ, [ADR 0028](../adr/0028-ranking-aggregates.md)).
 
 ```sql
 -- users
@@ -73,20 +73,6 @@ CREATE TABLE title_genres (
 );
 
 -- reviews
-CREATE TABLE ranking_aggregates (           -- агрегати списку за аспектом, ADR 0028
-  aspect     TEXT    NOT NULL REFERENCES aspects(key),
-  title_id   INTEGER NOT NULL REFERENCES review_titles(title_id),
-  ratings    INTEGER NOT NULL CHECK (ratings > 0), -- кількість оцінок; рядок з 0 видаляється
-  score_sum  INTEGER NOT NULL,             -- сума оцінок, шкала 2–20
-  avg_score  REAL    NOT NULL,             -- score_sum / ratings
-  name       TEXT    NOT NULL,             -- копія полів тайтлу для відповіді й порядку, ADR 0009
-  name_key   TEXT    NOT NULL,             -- назва в нижньому регістрі (toLowerCase), для порядку
-  year       INTEGER,
-  type       TEXT    NOT NULL,
-  poster_url TEXT,
-  PRIMARY KEY (aspect, title_id)
-);
-
 CREATE TABLE review_titles (               -- незмінна копія тайтлу, ADR 0009
   title_id   INTEGER PRIMARY KEY REFERENCES titles(id),
   name       TEXT NOT NULL,
@@ -136,6 +122,21 @@ CREATE TABLE review_aspects (
   comment   TEXT,
   PRIMARY KEY (review_id, aspect)
 );
+
+-- rankings
+CREATE TABLE ranking_aggregates (           -- агрегати списку за аспектом, ADR 0028
+  aspect     TEXT    NOT NULL REFERENCES aspects(key),
+  title_id   INTEGER NOT NULL REFERENCES review_titles(title_id),
+  ratings    INTEGER NOT NULL CHECK (ratings > 0), -- кількість оцінок; рядок з 0 видаляється
+  score_sum  INTEGER NOT NULL,             -- сума оцінок, шкала 2–20
+  avg_score  REAL    NOT NULL,             -- score_sum / ratings
+  name       TEXT    NOT NULL,             -- копія полів тайтлу для відповіді й порядку, ADR 0009
+  name_key   TEXT    NOT NULL,             -- назва в нижньому регістрі (toLowerCase), для порядку
+  year       INTEGER,
+  type       TEXT    NOT NULL,
+  poster_url TEXT,
+  PRIMARY KEY (aspect, title_id)
+);
 ```
 
 ## Правила поза схемою
@@ -175,7 +176,7 @@ CREATE INDEX IF NOT EXISTS ranking_aggregates_order ON ranking_aggregates (aspec
 Кількість заміряно на етапі B лічильником запитів у тестах. Вона не залежить від кількості аспектів, жанрів чи рев'ю: аспекти й жанри вставляються одним запитом, списки читаються одним запитом із `IN (…)`.
 Кожна транзакція не виходить за межі одного модуля: рев'ю створюється лише для тайтлу, що вже є в каталозі. Виняток - агрегати списку за аспектом ([ADR 0030](../adr/0030-rankings-dependency-injection.md)).
 
-**Агрегати** (публікація, редагування й видалення опублікованого рев'ю) - у тій самій транзакції: опубліковані оцінки аспектів рев'ю до зміни, один upsert `ranking_aggregates` на всі змінені аспекти, видалення рядків з `ratings = 0` - до 3 запитів, незалежно від кількості аспектів.
+**Агрегати** (публікація, редагування й видалення опублікованого рев'ю) - у тій самій транзакції: опубліковані оцінки аспектів рев'ю до зміни, потім сховище видаляє пари, у яких не лишилось оцінок, оновлює наявні й вставляє нові - лише потрібні з цих кроків. До 4 запитів, незалежно від кількості аспектів. Одним upsert не обійтись: `CHECK (ratings > 0)` перевіряється ще до `DO UPDATE`.
 
 ### Публікація
 
@@ -189,7 +190,7 @@ WHERE id = ? AND author_id = ? AND status = 'draft' AND score IS NOT NULL;
 
 ### Список за аспектом
 
-Сторінка й `total` читають `ranking_aggregates` за індексом `ranking_aggregates_order`:
+Сторінка читає `ranking_aggregates` за індексом `ranking_aggregates_order`, `total` - за первинним ключем:
 
 ```sql
 SELECT title_id, name, year, type, poster_url, avg_score, ratings
@@ -201,7 +202,7 @@ LIMIT ? OFFSET ?;
 SELECT COUNT(*) AS total FROM ranking_aggregates WHERE aspect = ?;
 ```
 
-Перерахунок з оцінок - еталон для тесту узгодженості (Т37) і для заповнення таблиці на наявних даних (оновлення даних, [ADR 0026](../adr/0026-zero-downtime-migrations.md)):
+Перерахунок з оцінок - еталон для тесту узгодженості (Т37) і для заповнення таблиці на наявних даних (міграція, що створює таблицю, [ADR 0028](../adr/0028-ranking-aggregates.md)):
 
 ```sql
 SELECT rt.title_id, rt.name, rt.year, rt.type, rt.poster_url,
