@@ -26,6 +26,7 @@
     "mutation": "stryker run",
     "load:data": "node scripts/perf/data.js",
     "load": "node scripts/perf/load.js",
+    "profile": "node scripts/perf/profile.js",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
