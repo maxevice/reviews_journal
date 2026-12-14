@@ -1,0 +1,3228 @@
+{
+  "meta": {
+    "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+    "dirty": false,
+    "dirtyFiles": [],
+    "node": "v26.13.1",
+    "platform": "win32 10.0.26300",
+    "cpu": { "model": "13th Gen Intel(R) Core(TM) i5-13420H", "cores": 12 },
+    "availableParallelism": 12,
+    "data": {
+      "users": 2000,
+      "titles": 20000,
+      "titlesByType": { "film": 6667, "series": 6667, "game": 6666 },
+      "reviews": 200000,
+      "published": 180000,
+      "aspectRatings": 1306737,
+      "checksum": "7497d4f2cc77da34efc0788294f4f973fc9da45498ff05410161a3e9dc6aa93d"
+    },
+    "startedAt": "2026-12-14T22:44:29.405Z",
+    "finishedAt": "2026-12-14T23:08:10.545Z"
+  },
+  "settings": {
+    "warmupSeconds": 5,
+    "requestTimeoutSeconds": 60,
+    "durationSeconds": { "default": 30, "endpoints": 15 },
+    "repeats": { "default": 5, "endpoints": 3 }
+  },
+  "scenarios": [
+    {
+      "name": "read",
+      "title": "Н1. Читання",
+      "perEndpoint": false,
+      "groups": [
+        {
+          "name": "read",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.053567299999997,
+              "endpoints": {
+                "ranking": {
+                  "requests": 1860,
+                  "rps": 61.88949156794442,
+                  "p50": 70.1733,
+                  "p95": 96.767,
+                  "p99": 116.3952,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 2866,
+                  "rps": 95.36305528695092,
+                  "p50": 70.827,
+                  "p95": 97.8129,
+                  "p99": 120.1695,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "title": {
+                  "requests": 4972,
+                  "rps": 165.43793122355896,
+                  "p50": 68.1013,
+                  "p95": 93.6107,
+                  "p99": 116.5489,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 9698,
+                "rps": 322.6904780784543,
+                "p50": 69.3848,
+                "p95": 95.4802,
+                "p99": 117.0895,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 20156,
+                  "systemMs": 9812,
+                  "share": 0.9941929979214074,
+                  "perRequestMs": 3.0901216745720768
+                },
+                "eventLoopDelayMs": {
+                  "p50": 67.633151,
+                  "p99": 122.945535,
+                  "max": 174.850047,
+                  "samples": 492
+                },
+                "rssBytes": {
+                  "start": 137834496,
+                  "end": 162746368,
+                  "max": 180465664
+                },
+                "probeDurationMs": 30143.0407
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.059653400000002,
+              "endpoints": {
+                "title": {
+                  "requests": 5105,
+                  "rps": 169.82897081574467,
+                  "p50": 64.4009,
+                  "p95": 90.8847,
+                  "p99": 106.3262,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 2930,
+                  "rps": 97.47284710874277,
+                  "p50": 68.2447,
+                  "p95": 93.9234,
+                  "p99": 110.2903,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1910,
+                  "rps": 63.5403201289074,
+                  "p50": 66.6499,
+                  "p95": 93.5802,
+                  "p99": 109.3476,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 9945,
+                "rps": 330.8421380533948,
+                "p50": 66.0251,
+                "p95": 92.3784,
+                "p99": 108.2429,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 21000,
+                  "systemMs": 9203,
+                  "share": 1.003901798640493,
+                  "perRequestMs": 3.0370035193564604
+                },
+                "eventLoopDelayMs": {
+                  "p50": 63.700991,
+                  "p99": 108.855295,
+                  "max": 130.809855,
+                  "samples": 511
+                },
+                "rssBytes": {
+                  "start": 131866624,
+                  "end": 171618304,
+                  "max": 171663360
+                },
+                "probeDurationMs": 30085.612
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.048267599999992,
+              "endpoints": {
+                "title": {
+                  "requests": 5156,
+                  "rps": 171.59059113278136,
+                  "p50": 66.0571,
+                  "p95": 90.5317,
+                  "p99": 107.6816,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 2954,
+                  "rps": 98.3084961610233,
+                  "p50": 70.0602,
+                  "p95": 93.4247,
+                  "p99": 105.8033,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1998,
+                  "rps": 66.49301805339356,
+                  "p50": 69.1698,
+                  "p95": 93.1599,
+                  "p99": 115.2384,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 10108,
+                "rps": 336.3921053471982,
+                "p50": 67.8991,
+                "p95": 91.9837,
+                "p99": 108.2854,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 20032,
+                  "systemMs": 10078,
+                  "share": 0.9991296223818628,
+                  "perRequestMs": 2.978828650573803
+                },
+                "eventLoopDelayMs": {
+                  "p50": 65.568767,
+                  "p99": 108.134399,
+                  "max": 172.621823,
+                  "samples": 520
+                },
+                "rssBytes": {
+                  "start": 187502592,
+                  "end": 165408768,
+                  "max": 190025728
+                },
+                "probeDurationMs": 30136.2299
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.075370999999986,
+              "endpoints": {
+                "title": {
+                  "requests": 4037,
+                  "rps": 134.2294331132275,
+                  "p50": 74.1984,
+                  "p95": 93.2777,
+                  "p99": 115.5231,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1515,
+                  "rps": 50.37344343981661,
+                  "p50": 76.6086,
+                  "p95": 96.0733,
+                  "p99": 112.6167,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 2370,
+                  "rps": 78.8020204306042,
+                  "p50": 77.8267,
+                  "p95": 96.4309,
+                  "p99": 118.1156,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7922,
+                "rps": 263.4048969836483,
+                "p50": 75.7526,
+                "p95": 94.7695,
+                "p99": 115.5231,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 20203,
+                  "systemMs": 9828,
+                  "share": 0.996346436666385,
+                  "perRequestMs": 3.7908356475637466
+                },
+                "eventLoopDelayMs": {
+                  "p50": 72.744959,
+                  "p99": 114.687999,
+                  "max": 145.620991,
+                  "samples": 405
+                },
+                "rssBytes": {
+                  "start": 135282688,
+                  "end": 164859904,
+                  "max": 169373696
+                },
+                "probeDurationMs": 30141.122499999998
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.0684596,
+              "endpoints": {
+                "title": {
+                  "requests": 4056,
+                  "rps": 134.8921778487116,
+                  "p50": 73.8296,
+                  "p95": 93.5176,
+                  "p99": 107.3726,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1526,
+                  "rps": 50.75085389475688,
+                  "p50": 76.0592,
+                  "p95": 94.4515,
+                  "p99": 105.707,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 2373,
+                  "rps": 78.91990582716781,
+                  "p50": 77.3362,
+                  "p95": 96.5409,
+                  "p99": 130.5333,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7955,
+                "rps": 264.5629375706363,
+                "p50": 75.2796,
+                "p95": 94.5765,
+                "p99": 109.3755,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 20750,
+                  "systemMs": 9266,
+                  "share": 0.9961272466936373,
+                  "perRequestMs": 3.7732243871778754
+                },
+                "eventLoopDelayMs": {
+                  "p50": 73.662463,
+                  "p99": 107.413503,
+                  "max": 217.186303,
+                  "samples": 407
+                },
+                "rssBytes": {
+                  "start": 137465856,
+                  "end": 164749312,
+                  "max": 164900864
+                },
+                "probeDurationMs": 30132.6965
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 322.6904780784543,
+                "min": 263.4048969836483,
+                "max": 336.3921053471982
+              },
+              "p50": { "median": 69.3848, "min": 66.0251, "max": 75.7526 },
+              "p95": { "median": 94.5765, "min": 91.9837, "max": 95.4802 },
+              "p99": { "median": 109.3755, "min": 108.2429, "max": 117.0895 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "ranking": {
+                "rps": {
+                  "median": 61.88949156794442,
+                  "min": 50.37344343981661,
+                  "max": 66.49301805339356
+                },
+                "p50": { "median": 70.1733, "min": 66.6499, "max": 76.6086 },
+                "p95": { "median": 94.4515, "min": 93.1599, "max": 96.767 },
+                "p99": { "median": 112.6167, "min": 105.707, "max": 116.3952 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "profile": {
+                "rps": {
+                  "median": 95.36305528695092,
+                  "min": 78.8020204306042,
+                  "max": 98.3084961610233
+                },
+                "p50": { "median": 70.827, "min": 68.2447, "max": 77.8267 },
+                "p95": { "median": 96.4309, "min": 93.4247, "max": 97.8129 },
+                "p99": { "median": 118.1156, "min": 105.8033, "max": 130.5333 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "title": {
+                "rps": {
+                  "median": 165.43793122355896,
+                  "min": 134.2294331132275,
+                  "max": 171.59059113278136
+                },
+                "p50": { "median": 68.1013, "min": 64.4009, "max": 74.1984 },
+                "p95": { "median": 93.2777, "min": 90.5317, "max": 93.6107 },
+                "p99": { "median": 107.6816, "min": 106.3262, "max": 116.5489 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.996346436666385,
+                "min": 0.9941929979214074,
+                "max": 1.003901798640493
+              },
+              "cpuPerRequestMs": {
+                "median": 3.0901216745720768,
+                "min": 2.978828650573803,
+                "max": 3.7908356475637466
+              },
+              "eventLoopP99Ms": {
+                "median": 108.855295,
+                "min": 107.413503,
+                "max": 122.945535
+              },
+              "rssMaxBytes": {
+                "median": 171663360,
+                "min": 164900864,
+                "max": 190025728
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "author",
+      "title": "Н2. Робота автора",
+      "perEndpoint": false,
+      "groups": [
+        {
+          "name": "author",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.119459199999984,
+              "endpoints": {
+                "draft": {
+                  "requests": 1160,
+                  "rps": 38.5133077024172,
+                  "p50": 26.0396,
+                  "p95": 62.6104,
+                  "p99": 89.3162,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 909,
+                  "rps": 30.179824742670032,
+                  "p50": 156.8796,
+                  "p95": 231.0854,
+                  "p99": 294.4139,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 1159,
+                  "rps": 38.48010657508753,
+                  "p50": 22.6152,
+                  "p95": 64.7111,
+                  "p99": 91.1983,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 1158,
+                  "rps": 38.446905447757864,
+                  "p50": 27.6006,
+                  "p95": 73.1024,
+                  "p99": 104.6068,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 1156,
+                  "rps": 38.38050319309852,
+                  "p50": 37.1524,
+                  "p95": 78.9675,
+                  "p99": 110.4829,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 5542,
+                "rps": 184.00064766103114,
+                "p50": 32.8865,
+                "p95": 172.7185,
+                "p99": 224.4902,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 78953,
+                  "systemMs": 12579,
+                  "share": 3.0368105921638984,
+                  "perRequestMs": 16.51605918440996
+                },
+                "eventLoopDelayMs": {
+                  "p50": 29.769727,
+                  "p99": 102.498303,
+                  "max": 177.995775,
+                  "samples": 882
+                },
+                "rssBytes": {
+                  "start": 153763840,
+                  "end": 224591872,
+                  "max": 278188032
+                },
+                "probeDurationMs": 30140.832700000003
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.116499899999994,
+              "endpoints": {
+                "draft": {
+                  "requests": 1167,
+                  "rps": 38.74952281556464,
+                  "p50": 25.3575,
+                  "p95": 61.7237,
+                  "p99": 90.9322,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 905,
+                  "rps": 30.04997270615767,
+                  "p50": 158.3447,
+                  "p95": 234.5613,
+                  "p99": 298.2626,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 1164,
+                  "rps": 38.64990964637296,
+                  "p50": 22.8412,
+                  "p95": 61.9201,
+                  "p99": 88.7519,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 1164,
+                  "rps": 38.64990964637296,
+                  "p50": 26.7717,
+                  "p95": 68.7556,
+                  "p99": 95.0867,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 1163,
+                  "rps": 38.6167052566424,
+                  "p50": 38.3717,
+                  "p95": 76.4604,
+                  "p99": 100.7476,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 5563,
+                "rps": 184.71602007111062,
+                "p50": 32.6664,
+                "p95": 173.4895,
+                "p99": 226.0169,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 81671,
+                  "systemMs": 11312,
+                  "share": 3.085077910501745,
+                  "perRequestMs": 16.714542513032537
+                },
+                "eventLoopDelayMs": {
+                  "p50": 30.097407,
+                  "p99": 104.923135,
+                  "max": 165.806079,
+                  "samples": 880
+                },
+                "rssBytes": {
+                  "start": 157175808,
+                  "end": 222371840,
+                  "max": 280227840
+                },
+                "probeDurationMs": 30139.5954
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.146428000000014,
+              "endpoints": {
+                "draft": {
+                  "requests": 1018,
+                  "rps": 33.768511480033375,
+                  "p50": 29.1325,
+                  "p95": 73.2529,
+                  "p99": 104.0605,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 849,
+                  "rps": 28.16254051723805,
+                  "p50": 166.2382,
+                  "p95": 248.3245,
+                  "p99": 328.5664,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 1018,
+                  "rps": 33.768511480033375,
+                  "p50": 25.6025,
+                  "p95": 66.7573,
+                  "p99": 84.8794,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 1017,
+                  "rps": 33.735340054218014,
+                  "p50": 30.3411,
+                  "p95": 79.5206,
+                  "p99": 115.934,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 1016,
+                  "rps": 33.70216862840266,
+                  "p50": 45.3165,
+                  "p95": 94.0225,
+                  "p99": 129.4747,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 4918,
+                "rps": 163.13707215992548,
+                "p50": 38.0115,
+                "p95": 187.4203,
+                "p99": 245.0328,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 78672,
+                  "systemMs": 12531,
+                  "share": 3.0241354678995394,
+                  "perRequestMs": 18.544733631557545
+                },
+                "eventLoopDelayMs": {
+                  "p50": 34.144255,
+                  "p99": 109.510655,
+                  "max": 206.045183,
+                  "samples": 768
+                },
+                "rssBytes": {
+                  "start": 194658304,
+                  "end": 204795904,
+                  "max": 278106112
+                },
+                "probeDurationMs": 30158.3712
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.12393200000003,
+              "endpoints": {
+                "draft": {
+                  "requests": 1141,
+                  "rps": 37.87686149338005,
+                  "p50": 25.1824,
+                  "p95": 67.4109,
+                  "p99": 100.9388,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 857,
+                  "rps": 28.44914136706985,
+                  "p50": 169.4982,
+                  "p95": 261.4649,
+                  "p99": 338.6965,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 1141,
+                  "rps": 37.87686149338005,
+                  "p50": 24.154,
+                  "p95": 63.3316,
+                  "p99": 94.737,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 1139,
+                  "rps": 37.81046909812434,
+                  "p50": 27.6689,
+                  "p95": 73.028,
+                  "p99": 118.0197,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 1137,
+                  "rps": 37.74407670286863,
+                  "p50": 36.5497,
+                  "p95": 87.4431,
+                  "p99": 120.7587,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 5415,
+                "rps": 179.7574101548229,
+                "p50": 32.1707,
+                "p95": 186.3297,
+                "p99": 250.8123,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 78688,
+                  "systemMs": 12828,
+                  "share": 3.037217160894252,
+                  "perRequestMs": 16.900461680517083
+                },
+                "eventLoopDelayMs": {
+                  "p50": 29.179903,
+                  "p99": 114.294783,
+                  "max": 347.602943,
+                  "samples": 856
+                },
+                "rssBytes": {
+                  "start": 148066304,
+                  "end": 277078016,
+                  "max": 278462464
+                },
+                "probeDurationMs": 30131.530000000002
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.137958500000007,
+              "endpoints": {
+                "draft": {
+                  "requests": 1118,
+                  "rps": 37.09607603315267,
+                  "p50": 26.226,
+                  "p95": 71.0912,
+                  "p99": 89.8902,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 837,
+                  "rps": 27.772285903174225,
+                  "p50": 171.7913,
+                  "p95": 248.6532,
+                  "p99": 297.1113,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 1118,
+                  "rps": 37.09607603315267,
+                  "p50": 25.2999,
+                  "p95": 62.4709,
+                  "p99": 85.6259,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 1117,
+                  "rps": 37.062895285359154,
+                  "p50": 29.0351,
+                  "p95": 75.6586,
+                  "p99": 95.6027,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 1113,
+                  "rps": 36.93017229418508,
+                  "p50": 37.915,
+                  "p95": 85.6783,
+                  "p99": 107.4089,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 5303,
+                "rps": 175.95750554902378,
+                "p50": 33.1041,
+                "p95": 189.6619,
+                "p99": 241.0792,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 83296,
+                  "systemMs": 10375,
+                  "share": 3.0990392478758686,
+                  "perRequestMs": 17.663775221572696
+                },
+                "eventLoopDelayMs": {
+                  "p50": 31.211519,
+                  "p99": 106.168319,
+                  "max": 141.819903,
+                  "samples": 839
+                },
+                "rssBytes": {
+                  "start": 142471168,
+                  "end": 211279872,
+                  "max": 276262912
+                },
+                "probeDurationMs": 30225.8192
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 179.7574101548229,
+                "min": 163.13707215992548,
+                "max": 184.71602007111062
+              },
+              "p50": { "median": 32.8865, "min": 32.1707, "max": 38.0115 },
+              "p95": { "median": 186.3297, "min": 172.7185, "max": 189.6619 },
+              "p99": { "median": 241.0792, "min": 224.4902, "max": 250.8123 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "draft": {
+                "rps": {
+                  "median": 37.87686149338005,
+                  "min": 33.768511480033375,
+                  "max": 38.74952281556464
+                },
+                "p50": { "median": 26.0396, "min": 25.1824, "max": 29.1325 },
+                "p95": { "median": 67.4109, "min": 61.7237, "max": 73.2529 },
+                "p99": { "median": 90.9322, "min": 89.3162, "max": 104.0605 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "login": {
+                "rps": {
+                  "median": 28.44914136706985,
+                  "min": 27.772285903174225,
+                  "max": 30.179824742670032
+                },
+                "p50": { "median": 166.2382, "min": 156.8796, "max": 171.7913 },
+                "p95": { "median": 248.3245, "min": 231.0854, "max": 261.4649 },
+                "p99": { "median": 298.2626, "min": 294.4139, "max": 338.6965 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "edit": {
+                "rps": {
+                  "median": 37.87686149338005,
+                  "min": 33.768511480033375,
+                  "max": 38.64990964637296
+                },
+                "p50": { "median": 24.154, "min": 22.6152, "max": 25.6025 },
+                "p95": { "median": 63.3316, "min": 61.9201, "max": 66.7573 },
+                "p99": { "median": 88.7519, "min": 84.8794, "max": 94.737 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "publish": {
+                "rps": {
+                  "median": 37.81046909812434,
+                  "min": 33.735340054218014,
+                  "max": 38.64990964637296
+                },
+                "p50": { "median": 27.6689, "min": 26.7717, "max": 30.3411 },
+                "p95": { "median": 73.1024, "min": 68.7556, "max": 79.5206 },
+                "p99": { "median": 104.6068, "min": 95.0867, "max": 118.0197 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "own": {
+                "rps": {
+                  "median": 37.74407670286863,
+                  "min": 33.70216862840266,
+                  "max": 38.6167052566424
+                },
+                "p50": { "median": 37.915, "min": 36.5497, "max": 45.3165 },
+                "p95": { "median": 85.6783, "min": 76.4604, "max": 94.0225 },
+                "p99": { "median": 110.4829, "min": 100.7476, "max": 129.4747 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 3.037217160894252,
+                "min": 3.0241354678995394,
+                "max": 3.0990392478758686
+              },
+              "cpuPerRequestMs": {
+                "median": 16.900461680517083,
+                "min": 16.51605918440996,
+                "max": 18.544733631557545
+              },
+              "eventLoopP99Ms": {
+                "median": 106.168319,
+                "min": 102.498303,
+                "max": 114.294783
+              },
+              "rssMaxBytes": {
+                "median": 278188032,
+                "min": 276262912,
+                "max": 280227840
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "mixed",
+      "title": "Н3. Типовий день",
+      "perEndpoint": false,
+      "groups": [
+        {
+          "name": "mixed",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.124755599999975,
+              "endpoints": {
+                "profile": {
+                  "requests": 1662,
+                  "rps": 55.170572072624594,
+                  "p50": 111.0157,
+                  "p95": 168.6328,
+                  "p99": 215.3755,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "title": {
+                  "requests": 2838,
+                  "rps": 94.20823317816402,
+                  "p50": 107.2786,
+                  "p95": 166.1696,
+                  "p99": 210.3397,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1059,
+                  "rps": 35.15381216901892,
+                  "p50": 109.1933,
+                  "p95": 165.1563,
+                  "p99": 200.0472,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "draft": {
+                  "requests": 344,
+                  "rps": 11.419179779171396,
+                  "p50": 111.8471,
+                  "p95": 168.2957,
+                  "p99": 204.8933,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 563,
+                  "rps": 18.688948301376442,
+                  "p50": 251.7185,
+                  "p95": 374.0242,
+                  "p99": 423.7172,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 343,
+                  "rps": 11.385984489115666,
+                  "p50": 106.2941,
+                  "p95": 163.975,
+                  "p99": 207.5461,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 341,
+                  "rps": 11.319593909004205,
+                  "p50": 110.541,
+                  "p95": 165.9981,
+                  "p99": 196.0877,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 341,
+                  "rps": 11.319593909004205,
+                  "p50": 114.322,
+                  "p95": 162.5732,
+                  "p99": 229.9046,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7491,
+                "rps": 248.66591780747945,
+                "p50": 111.699,
+                "p95": 238.0656,
+                "p99": 334.4748,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 59610,
+                  "systemMs": 13984,
+                  "share": 2.438010460096475,
+                  "perRequestMs": 9.824322520357763
+                },
+                "eventLoopDelayMs": {
+                  "p50": 122.552319,
+                  "p99": 225.312767,
+                  "max": 274.726911,
+                  "samples": 243
+                },
+                "rssBytes": {
+                  "start": 134307840,
+                  "end": 191168512,
+                  "max": 243224576
+                },
+                "probeDurationMs": 30186.088699999997
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.121376999999978,
+              "endpoints": {
+                "ranking": {
+                  "requests": 1020,
+                  "rps": 33.86299371373363,
+                  "p50": 111.2492,
+                  "p95": 170.6491,
+                  "p99": 216.6819,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "title": {
+                  "requests": 2757,
+                  "rps": 91.52968006741531,
+                  "p50": 107.0825,
+                  "p95": 170.6186,
+                  "p99": 206.1887,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 1618,
+                  "rps": 53.716003753746094,
+                  "p50": 110.8004,
+                  "p95": 170.7572,
+                  "p99": 217.3885,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "draft": {
+                  "requests": 334,
+                  "rps": 11.088470490575522,
+                  "p50": 106.6888,
+                  "p95": 170.6822,
+                  "p99": 211.4184,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 559,
+                  "rps": 18.558248515663823,
+                  "p50": 254.8834,
+                  "p95": 376.2972,
+                  "p99": 443.0732,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 333,
+                  "rps": 11.055271477130685,
+                  "p50": 109.674,
+                  "p95": 168.048,
+                  "p99": 193.5256,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 332,
+                  "rps": 11.022072463685848,
+                  "p50": 111.5444,
+                  "p95": 175.2134,
+                  "p99": 227.2071,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 330,
+                  "rps": 10.955674436796174,
+                  "p50": 116.1454,
+                  "p95": 171.6296,
+                  "p99": 195.2273,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7283,
+                "rps": 241.7884149187471,
+                "p50": 112.4813,
+                "p95": 247.3793,
+                "p99": 322.9642,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 60187,
+                  "systemMs": 13625,
+                  "share": 2.4401116832756986,
+                  "perRequestMs": 10.134834546203487
+                },
+                "eventLoopDelayMs": {
+                  "p50": 115.277823,
+                  "p99": 259.653631,
+                  "max": 268.304383,
+                  "samples": 247
+                },
+                "rssBytes": {
+                  "start": 117878784,
+                  "end": 183054336,
+                  "max": 249335808
+                },
+                "probeDurationMs": 30249.4351
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.08684169999999,
+              "endpoints": {
+                "profile": {
+                  "requests": 1616,
+                  "rps": 53.71118763854833,
+                  "p50": 111.7321,
+                  "p95": 170.6518,
+                  "p99": 197.9334,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1016,
+                  "rps": 33.768915000473456,
+                  "p50": 112.3508,
+                  "p95": 170.6675,
+                  "p99": 198.8909,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "title": {
+                  "requests": 2734,
+                  "rps": 90.87028898749452,
+                  "p50": 109.6847,
+                  "p95": 168.7289,
+                  "p99": 195.0655,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "draft": {
+                  "requests": 332,
+                  "rps": 11.034724193068099,
+                  "p50": 118.1658,
+                  "p95": 180.3901,
+                  "p99": 203.6358,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 570,
+                  "rps": 18.94515900617113,
+                  "p50": 252.0533,
+                  "p95": 370.5706,
+                  "p99": 404.9696,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 329,
+                  "rps": 10.935012829877724,
+                  "p50": 107.0562,
+                  "p95": 165.5353,
+                  "p99": 180.8954,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 329,
+                  "rps": 10.935012829877724,
+                  "p50": 115.1763,
+                  "p95": 170.5212,
+                  "p99": 207.616,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 329,
+                  "rps": 10.935012829877724,
+                  "p50": 109.6327,
+                  "p95": 163.5103,
+                  "p99": 199.8791,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7255,
+                "rps": 241.13531331538871,
+                "p50": 114.0301,
+                "p95": 244.6031,
+                "p99": 306.7938,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 63360,
+                  "systemMs": 10547,
+                  "share": 2.4473314694292796,
+                  "perRequestMs": 10.187043418332184
+                },
+                "eventLoopDelayMs": {
+                  "p50": 120.520703,
+                  "p99": 207.880191,
+                  "max": 296.222719,
+                  "samples": 245
+                },
+                "rssBytes": {
+                  "start": 119078912,
+                  "end": 249004032,
+                  "max": 249069568
+                },
+                "probeDurationMs": 30199.015099999997
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.088631799999973,
+              "endpoints": {
+                "title": {
+                  "requests": 3189,
+                  "rps": 105.98687308872591,
+                  "p50": 99.693,
+                  "p95": 160.5208,
+                  "p99": 190.2283,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1179,
+                  "rps": 39.18423435923733,
+                  "p50": 103.0923,
+                  "p95": 167.0974,
+                  "p99": 203.9859,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 1848,
+                  "rps": 61.418545458753684,
+                  "p50": 100.5342,
+                  "p95": 160.2245,
+                  "p99": 184.2816,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "draft": {
+                  "requests": 390,
+                  "rps": 12.961706022139575,
+                  "p50": 102.9292,
+                  "p95": 161.8839,
+                  "p99": 191.3865,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 646,
+                  "rps": 21.46990279564658,
+                  "p50": 239.9297,
+                  "p95": 362.9748,
+                  "p99": 408.33,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 390,
+                  "rps": 12.961706022139575,
+                  "p50": 98.287,
+                  "p95": 163.1154,
+                  "p99": 176.9065,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 388,
+                  "rps": 12.895235734846553,
+                  "p50": 100.4917,
+                  "p95": 159.9785,
+                  "p99": 179.1762,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 386,
+                  "rps": 12.828765447553529,
+                  "p50": 103.2112,
+                  "p95": 163.4185,
+                  "p99": 196.255,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8416,
+                "rps": 279.7069689290427,
+                "p50": 103.5553,
+                "p95": 225.8535,
+                "p99": 308.5009,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 64343,
+                  "systemMs": 11563,
+                  "share": 2.513942418179712,
+                  "perRequestMs": 9.019249049429657
+                },
+                "eventLoopDelayMs": {
+                  "p50": 102.629375,
+                  "p99": 199.884799,
+                  "max": 300.154879,
+                  "samples": 291
+                },
+                "rssBytes": {
+                  "start": 119181312,
+                  "end": 252321792,
+                  "max": 261423104
+                },
+                "probeDurationMs": 30194.009000000005
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 30.130563199999976,
+              "endpoints": {
+                "title": {
+                  "requests": 2728,
+                  "rps": 90.53929665675821,
+                  "p50": 109.5871,
+                  "p95": 172.9142,
+                  "p99": 200.8881,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "profile": {
+                  "requests": 1605,
+                  "rps": 53.26817123683905,
+                  "p50": 114.2108,
+                  "p95": 171.7101,
+                  "p99": 199.7623,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "ranking": {
+                  "requests": 1009,
+                  "rps": 33.48759176197545,
+                  "p50": 112.4916,
+                  "p95": 173.323,
+                  "p99": 197.6585,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "draft": {
+                  "requests": 329,
+                  "rps": 10.919145381258597,
+                  "p50": 114.0663,
+                  "p95": 171.3723,
+                  "p99": 190.5487,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "login": {
+                  "requests": 566,
+                  "rps": 18.78491272277315,
+                  "p50": 249.699,
+                  "p95": 373.8023,
+                  "p99": 424.6429,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "edit": {
+                  "requests": 327,
+                  "rps": 10.8527675977859,
+                  "p50": 106.4473,
+                  "p95": 177.8179,
+                  "p99": 205.6394,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "publish": {
+                  "requests": 326,
+                  "rps": 10.819578706049553,
+                  "p50": 114.5849,
+                  "p95": 174.4044,
+                  "p99": 215.6985,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                },
+                "own": {
+                  "requests": 325,
+                  "rps": 10.786389814313203,
+                  "p50": 117.9065,
+                  "p95": 166.3739,
+                  "p99": 182.0751,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7215,
+                "rps": 239.45785387775314,
+                "p50": 115.6545,
+                "p95": 242.8242,
+                "p99": 323.3414,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 61047,
+                  "systemMs": 13453,
+                  "share": 2.465794425262458,
+                  "perRequestMs": 10.325710325710325
+                },
+                "eventLoopDelayMs": {
+                  "p50": 115.867647,
+                  "p99": 216.399871,
+                  "max": 274.989055,
+                  "samples": 247
+                },
+                "rssBytes": {
+                  "start": 119042048,
+                  "end": 233472000,
+                  "max": 248152064
+                },
+                "probeDurationMs": 30213.386499999997
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 241.7884149187471,
+                "min": 239.45785387775314,
+                "max": 279.7069689290427
+              },
+              "p50": { "median": 112.4813, "min": 103.5553, "max": 115.6545 },
+              "p95": { "median": 242.8242, "min": 225.8535, "max": 247.3793 },
+              "p99": { "median": 322.9642, "min": 306.7938, "max": 334.4748 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "profile": {
+                "rps": {
+                  "median": 53.716003753746094,
+                  "min": 53.26817123683905,
+                  "max": 61.418545458753684
+                },
+                "p50": { "median": 111.0157, "min": 100.5342, "max": 114.2108 },
+                "p95": { "median": 170.6518, "min": 160.2245, "max": 171.7101 },
+                "p99": { "median": 199.7623, "min": 184.2816, "max": 217.3885 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "title": {
+                "rps": {
+                  "median": 91.52968006741531,
+                  "min": 90.53929665675821,
+                  "max": 105.98687308872591
+                },
+                "p50": { "median": 107.2786, "min": 99.693, "max": 109.6847 },
+                "p95": { "median": 168.7289, "min": 160.5208, "max": 172.9142 },
+                "p99": { "median": 200.8881, "min": 190.2283, "max": 210.3397 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "ranking": {
+                "rps": {
+                  "median": 33.86299371373363,
+                  "min": 33.48759176197545,
+                  "max": 39.18423435923733
+                },
+                "p50": { "median": 111.2492, "min": 103.0923, "max": 112.4916 },
+                "p95": { "median": 170.6491, "min": 165.1563, "max": 173.323 },
+                "p99": { "median": 200.0472, "min": 197.6585, "max": 216.6819 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "draft": {
+                "rps": {
+                  "median": 11.088470490575522,
+                  "min": 10.919145381258597,
+                  "max": 12.961706022139575
+                },
+                "p50": { "median": 111.8471, "min": 102.9292, "max": 118.1658 },
+                "p95": { "median": 170.6822, "min": 161.8839, "max": 180.3901 },
+                "p99": { "median": 203.6358, "min": 190.5487, "max": 211.4184 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "login": {
+                "rps": {
+                  "median": 18.78491272277315,
+                  "min": 18.558248515663823,
+                  "max": 21.46990279564658
+                },
+                "p50": { "median": 251.7185, "min": 239.9297, "max": 254.8834 },
+                "p95": { "median": 373.8023, "min": 362.9748, "max": 376.2972 },
+                "p99": { "median": 423.7172, "min": 404.9696, "max": 443.0732 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "edit": {
+                "rps": {
+                  "median": 11.055271477130685,
+                  "min": 10.8527675977859,
+                  "max": 12.961706022139575
+                },
+                "p50": { "median": 106.4473, "min": 98.287, "max": 109.674 },
+                "p95": { "median": 165.5353, "min": 163.1154, "max": 177.8179 },
+                "p99": { "median": 193.5256, "min": 176.9065, "max": 207.5461 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "publish": {
+                "rps": {
+                  "median": 11.022072463685848,
+                  "min": 10.819578706049553,
+                  "max": 12.895235734846553
+                },
+                "p50": { "median": 111.5444, "min": 100.4917, "max": 115.1763 },
+                "p95": { "median": 170.5212, "min": 159.9785, "max": 175.2134 },
+                "p99": { "median": 207.616, "min": 179.1762, "max": 227.2071 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              },
+              "own": {
+                "rps": {
+                  "median": 10.955674436796174,
+                  "min": 10.786389814313203,
+                  "max": 12.828765447553529
+                },
+                "p50": { "median": 114.322, "min": 103.2112, "max": 117.9065 },
+                "p95": { "median": 163.5103, "min": 162.5732, "max": 171.6296 },
+                "p99": { "median": 196.255, "min": 182.0751, "max": 229.9046 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 2.4473314694292796,
+                "min": 2.438010460096475,
+                "max": 2.513942418179712
+              },
+              "cpuPerRequestMs": {
+                "median": 10.134834546203487,
+                "min": 9.019249049429657,
+                "max": 10.325710325710325
+              },
+              "eventLoopP99Ms": {
+                "median": 216.399871,
+                "min": 199.884799,
+                "max": 259.653631
+              },
+              "rssMaxBytes": {
+                "median": 249069568,
+                "min": 243224576,
+                "max": 261423104
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "endpoints",
+      "title": "Н4. Окремі ендпоінти",
+      "perEndpoint": true,
+      "groups": [
+        {
+          "name": "title",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.0105331,
+              "endpoints": {
+                "title": {
+                  "requests": 8386,
+                  "rps": 558.6743618053113,
+                  "p50": 17.487,
+                  "p95": 23.2858,
+                  "p99": 30.5716,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8386,
+                "rps": 558.6743618053113,
+                "p50": 17.487,
+                "p95": 23.2858,
+                "p99": 30.5716,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 9078,
+                  "systemMs": 5750,
+                  "share": 0.9866915879711142,
+                  "perRequestMs": 1.768185070355354
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.998975,
+                  "p99": 29.573119,
+                  "max": 44.072959,
+                  "samples": 905
+                },
+                "rssBytes": {
+                  "start": 114782208,
+                  "end": 125739008,
+                  "max": 126455808
+                },
+                "probeDurationMs": 15027.998800000001
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.01344479999994,
+              "endpoints": {
+                "title": {
+                  "requests": 8462,
+                  "rps": 563.6281421569574,
+                  "p50": 17.2963,
+                  "p95": 23.0668,
+                  "p99": 29.0781,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8462,
+                "rps": 563.6281421569574,
+                "p50": 17.2963,
+                "p95": 23.0668,
+                "p99": 29.0781,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 9375,
+                  "systemMs": 5656,
+                  "share": 0.9998779471720131,
+                  "perRequestMs": 1.7762940203261641
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.835135,
+                  "p99": 28.590079,
+                  "max": 50.167807,
+                  "samples": 912
+                },
+                "rssBytes": {
+                  "start": 114262016,
+                  "end": 125616128,
+                  "max": 125661184
+                },
+                "probeDurationMs": 15032.8348
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.01546100000001,
+              "endpoints": {
+                "title": {
+                  "requests": 8265,
+                  "rps": 550.4326507191483,
+                  "p50": 17.8681,
+                  "p95": 22.8801,
+                  "p99": 29.5179,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8265,
+                "rps": 550.4326507191483,
+                "p50": 17.8681,
+                "p95": 22.8801,
+                "p99": 29.5179,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 9375,
+                  "systemMs": 5703,
+                  "share": 1.002625465015104,
+                  "perRequestMs": 1.8243194192377497
+                },
+                "eventLoopDelayMs": {
+                  "p50": 16.343039,
+                  "p99": 28.753919,
+                  "max": 48.463871,
+                  "samples": 894
+                },
+                "rssBytes": {
+                  "start": 115851264,
+                  "end": 125906944,
+                  "max": 126222336
+                },
+                "probeDurationMs": 15038.516899999999
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 558.6743618053113,
+                "min": 550.4326507191483,
+                "max": 563.6281421569574
+              },
+              "p50": { "median": 17.487, "min": 17.2963, "max": 17.8681 },
+              "p95": { "median": 23.0668, "min": 22.8801, "max": 23.2858 },
+              "p99": { "median": 29.5179, "min": 29.0781, "max": 30.5716 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "title": {
+                "rps": {
+                  "median": 558.6743618053113,
+                  "min": 550.4326507191483,
+                  "max": 563.6281421569574
+                },
+                "p50": { "median": 17.487, "min": 17.2963, "max": 17.8681 },
+                "p95": { "median": 23.0668, "min": 22.8801, "max": 23.2858 },
+                "p99": { "median": 29.5179, "min": 29.0781, "max": 30.5716 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9998779471720131,
+                "min": 0.9866915879711142,
+                "max": 1.002625465015104
+              },
+              "cpuPerRequestMs": {
+                "median": 1.7762940203261641,
+                "min": 1.768185070355354,
+                "max": 1.8243194192377497
+              },
+              "eventLoopP99Ms": {
+                "median": 28.753919,
+                "min": 28.590079,
+                "max": 29.573119
+              },
+              "rssMaxBytes": {
+                "median": 126222336,
+                "min": 125661184,
+                "max": 126455808
+              }
+            }
+          }
+        },
+        {
+          "name": "profile",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.032947399999946,
+              "endpoints": {
+                "profile": {
+                  "requests": 3871,
+                  "rps": 257.501067289041,
+                  "p50": 48.4068,
+                  "p95": 58.3842,
+                  "p99": 70.492,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3871,
+                "rps": 257.501067289041,
+                "p50": 48.4068,
+                "p95": 58.3842,
+                "p99": 70.492,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 12719,
+                  "systemMs": 2157,
+                  "share": 0.9887089320327809,
+                  "perRequestMs": 3.842934642211315
+                },
+                "eventLoopDelayMs": {
+                  "p50": 44.007423,
+                  "p99": 67.764223,
+                  "max": 84.279295,
+                  "samples": 422
+                },
+                "rssBytes": {
+                  "start": 167940096,
+                  "end": 197951488,
+                  "max": 198361088
+                },
+                "probeDurationMs": 15045.884100000001
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.023786100000027,
+              "endpoints": {
+                "profile": {
+                  "requests": 3208,
+                  "rps": 213.52806667022463,
+                  "p50": 46.7293,
+                  "p95": 69.318,
+                  "p99": 87.0528,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3208,
+                "rps": 213.52806667022463,
+                "p50": 46.7293,
+                "p95": 69.318,
+                "p99": 87.0528,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 12375,
+                  "systemMs": 2172,
+                  "share": 0.9662473661008115,
+                  "perRequestMs": 4.534600997506234
+                },
+                "eventLoopDelayMs": {
+                  "p50": 43.384831,
+                  "p99": 99.483647,
+                  "max": 111.738879,
+                  "samples": 321
+                },
+                "rssBytes": {
+                  "start": 191135744,
+                  "end": 200548352,
+                  "max": 200806400
+                },
+                "probeDurationMs": 15055.151000000002
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.03173270000005,
+              "endpoints": {
+                "profile": {
+                  "requests": 3054,
+                  "rps": 203.17019075252648,
+                  "p50": 50.0523,
+                  "p95": 64.2926,
+                  "p99": 85.4541,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3054,
+                "rps": 203.17019075252648,
+                "p50": 50.0523,
+                "p95": 64.2926,
+                "p99": 85.4541,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 13484,
+                  "systemMs": 1515,
+                  "share": 0.9945297811939663,
+                  "perRequestMs": 4.911263916175508
+                },
+                "eventLoopDelayMs": {
+                  "p50": 45.645823,
+                  "p99": 102.957055,
+                  "max": 125.698047,
+                  "samples": 322
+                },
+                "rssBytes": {
+                  "start": 159682560,
+                  "end": 183574528,
+                  "max": 184348672
+                },
+                "probeDurationMs": 15081.4991
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 213.52806667022463,
+                "min": 203.17019075252648,
+                "max": 257.501067289041
+              },
+              "p50": { "median": 48.4068, "min": 46.7293, "max": 50.0523 },
+              "p95": { "median": 64.2926, "min": 58.3842, "max": 69.318 },
+              "p99": { "median": 85.4541, "min": 70.492, "max": 87.0528 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "profile": {
+                "rps": {
+                  "median": 213.52806667022463,
+                  "min": 203.17019075252648,
+                  "max": 257.501067289041
+                },
+                "p50": { "median": 48.4068, "min": 46.7293, "max": 50.0523 },
+                "p95": { "median": 64.2926, "min": 58.3842, "max": 69.318 },
+                "p99": { "median": 85.4541, "min": 70.492, "max": 87.0528 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9887089320327809,
+                "min": 0.9662473661008115,
+                "max": 0.9945297811939663
+              },
+              "cpuPerRequestMs": {
+                "median": 4.534600997506234,
+                "min": 3.842934642211315,
+                "max": 4.911263916175508
+              },
+              "eventLoopP99Ms": {
+                "median": 99.483647,
+                "min": 67.764223,
+                "max": 102.957055
+              },
+              "rssMaxBytes": {
+                "median": 198361088,
+                "min": 184348672,
+                "max": 200806400
+              }
+            }
+          }
+        },
+        {
+          "name": "ranking",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.03524979999999,
+              "endpoints": {
+                "ranking": {
+                  "requests": 4940,
+                  "rps": 328.56121884985265,
+                  "p50": 17.9847,
+                  "p95": 58.7754,
+                  "p99": 75.3367,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 4940,
+                "rps": 328.56121884985265,
+                "p50": 17.9847,
+                "p95": 58.7754,
+                "p99": 75.3367,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 7953,
+                  "systemMs": 6891,
+                  "share": 0.9848309299595129,
+                  "perRequestMs": 3.0048582995951416
+                },
+                "eventLoopDelayMs": {
+                  "p50": 28.295167,
+                  "p99": 73.138175,
+                  "max": 114.294783,
+                  "samples": 520
+                },
+                "rssBytes": {
+                  "start": 108412928,
+                  "end": 113577984,
+                  "max": 114061312
+                },
+                "probeDurationMs": 15072.6379
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.03502709999995,
+              "endpoints": {
+                "ranking": {
+                  "requests": 3130,
+                  "rps": 208.18053596990262,
+                  "p50": 47.7078,
+                  "p95": 69.5333,
+                  "p99": 113.6969,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3130,
+                "rps": 208.18053596990262,
+                "p50": 47.7078,
+                "p95": 69.5333,
+                "p99": 113.6969,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 7250,
+                  "systemMs": 6828,
+                  "share": 0.9335655014403585,
+                  "perRequestMs": 4.4977635782747605
+                },
+                "eventLoopDelayMs": {
+                  "p50": 46.989311,
+                  "p99": 162.791423,
+                  "max": 232.128511,
+                  "samples": 293
+                },
+                "rssBytes": {
+                  "start": 105332736,
+                  "end": 111403008,
+                  "max": 111509504
+                },
+                "probeDurationMs": 15079.820300000001
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.031495099999942,
+              "endpoints": {
+                "ranking": {
+                  "requests": 3182,
+                  "rps": 211.68885588766298,
+                  "p50": 48.8249,
+                  "p95": 63.3923,
+                  "p99": 76.7688,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3182,
+                "rps": 211.68885588766298,
+                "p50": 48.8249,
+                "p95": 63.3923,
+                "p99": 76.7688,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 7984,
+                  "systemMs": 6625,
+                  "share": 0.9690424661817015,
+                  "perRequestMs": 4.591137649277184
+                },
+                "eventLoopDelayMs": {
+                  "p50": 45.580287,
+                  "p99": 79.626239,
+                  "max": 131.792895,
+                  "samples": 334
+                },
+                "rssBytes": {
+                  "start": 105213952,
+                  "end": 111464448,
+                  "max": 111464448
+                },
+                "probeDurationMs": 15075.706699999999
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 211.68885588766298,
+                "min": 208.18053596990262,
+                "max": 328.56121884985265
+              },
+              "p50": { "median": 47.7078, "min": 17.9847, "max": 48.8249 },
+              "p95": { "median": 63.3923, "min": 58.7754, "max": 69.5333 },
+              "p99": { "median": 76.7688, "min": 75.3367, "max": 113.6969 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "ranking": {
+                "rps": {
+                  "median": 211.68885588766298,
+                  "min": 208.18053596990262,
+                  "max": 328.56121884985265
+                },
+                "p50": { "median": 47.7078, "min": 17.9847, "max": 48.8249 },
+                "p95": { "median": 63.3923, "min": 58.7754, "max": 69.5333 },
+                "p99": { "median": 76.7688, "min": 75.3367, "max": 113.6969 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9690424661817015,
+                "min": 0.9335655014403585,
+                "max": 0.9848309299595129
+              },
+              "cpuPerRequestMs": {
+                "median": 4.4977635782747605,
+                "min": 3.0048582995951416,
+                "max": 4.591137649277184
+              },
+              "eventLoopP99Ms": {
+                "median": 79.626239,
+                "min": 73.138175,
+                "max": 162.791423
+              },
+              "rssMaxBytes": {
+                "median": 111509504,
+                "min": 111464448,
+                "max": 114061312
+              }
+            }
+          }
+        },
+        {
+          "name": "draft",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.065598200000007,
+              "endpoints": {
+                "draft": {
+                  "requests": 6555,
+                  "rps": 435.09722700556273,
+                  "p50": 19.9841,
+                  "p95": 41.3433,
+                  "p99": 48.3036,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 6555,
+                "rps": 435.09722700556273,
+                "p50": 19.9841,
+                "p95": 41.3433,
+                "p99": 48.3036,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 8203,
+                  "systemMs": 6203,
+                  "share": 0.9563212516090372,
+                  "perRequestMs": 2.1977116704805493
+                },
+                "eventLoopDelayMs": {
+                  "p50": 18.087935,
+                  "p99": 46.661631,
+                  "max": 61.341695,
+                  "samples": 715
+                },
+                "rssBytes": {
+                  "start": 100515840,
+                  "end": 106033152,
+                  "max": 106033152
+                },
+                "probeDurationMs": 15063.975600000002
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.054336899999996,
+              "endpoints": {
+                "draft": {
+                  "requests": 6742,
+                  "rps": 447.84436835607164,
+                  "p50": 18.6194,
+                  "p95": 45.5528,
+                  "p99": 57.2425,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 6742,
+                "rps": 447.84436835607164,
+                "p50": 18.6194,
+                "p95": 45.5528,
+                "p99": 57.2425,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 7609,
+                  "systemMs": 5906,
+                  "share": 0.897870973529508,
+                  "perRequestMs": 2.0045980421239986
+                },
+                "eventLoopDelayMs": {
+                  "p50": 17.301503,
+                  "p99": 62.423039,
+                  "max": 94.830591,
+                  "samples": 711
+                },
+                "rssBytes": {
+                  "start": 100093952,
+                  "end": 105832448,
+                  "max": 105963520
+                },
+                "probeDurationMs": 15052.274100000002
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.044711800000048,
+              "endpoints": {
+                "draft": {
+                  "requests": 6595,
+                  "rps": 438.36000899664816,
+                  "p50": 19.6852,
+                  "p95": 43.4526,
+                  "p99": 50.328,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 6595,
+                "rps": 438.36000899664816,
+                "p50": 19.6852,
+                "p95": 43.4526,
+                "p99": 50.328,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 8234,
+                  "systemMs": 5844,
+                  "share": 0.9352215889905061,
+                  "perRequestMs": 2.134647460197119
+                },
+                "eventLoopDelayMs": {
+                  "p50": 17.891327,
+                  "p99": 48.594943,
+                  "max": 74.448895,
+                  "samples": 720
+                },
+                "rssBytes": {
+                  "start": 108453888,
+                  "end": 113160192,
+                  "max": 113160192
+                },
+                "probeDurationMs": 15053.117
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 438.36000899664816,
+                "min": 435.09722700556273,
+                "max": 447.84436835607164
+              },
+              "p50": { "median": 19.6852, "min": 18.6194, "max": 19.9841 },
+              "p95": { "median": 43.4526, "min": 41.3433, "max": 45.5528 },
+              "p99": { "median": 50.328, "min": 48.3036, "max": 57.2425 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "draft": {
+                "rps": {
+                  "median": 438.36000899664816,
+                  "min": 435.09722700556273,
+                  "max": 447.84436835607164
+                },
+                "p50": { "median": 19.6852, "min": 18.6194, "max": 19.9841 },
+                "p95": { "median": 43.4526, "min": 41.3433, "max": 45.5528 },
+                "p99": { "median": 50.328, "min": 48.3036, "max": 57.2425 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9352215889905061,
+                "min": 0.897870973529508,
+                "max": 0.9563212516090372
+              },
+              "cpuPerRequestMs": {
+                "median": 2.134647460197119,
+                "min": 2.0045980421239986,
+                "max": 2.1977116704805493
+              },
+              "eventLoopP99Ms": {
+                "median": 48.594943,
+                "min": 46.661631,
+                "max": 62.423039
+              },
+              "rssMaxBytes": {
+                "median": 106033152,
+                "min": 105963520,
+                "max": 113160192
+              }
+            }
+          }
+        },
+        {
+          "name": "edit",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.053829299999867,
+              "endpoints": {
+                "edit": {
+                  "requests": 8285,
+                  "rps": 550.3583065074395,
+                  "p50": 16.471,
+                  "p95": 32.407,
+                  "p99": 55.893,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8285,
+                "rps": 550.3583065074395,
+                "p50": 16.471,
+                "p95": 32.407,
+                "p99": 55.893,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 10063,
+                  "systemMs": 4297,
+                  "share": 0.9536699500916489,
+                  "perRequestMs": 1.7332528666264333
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.130623,
+                  "p99": 54.493183,
+                  "max": 67.960831,
+                  "samples": 890
+                },
+                "rssBytes": {
+                  "start": 108236800,
+                  "end": 115101696,
+                  "max": 115101696
+                },
+                "probeDurationMs": 15057.6203
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.053332699999912,
+              "endpoints": {
+                "edit": {
+                  "requests": 8142,
+                  "rps": 540.8769049527516,
+                  "p50": 16.8252,
+                  "p95": 30.5618,
+                  "p99": 55.3039,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 8142,
+                "rps": 540.8769049527516,
+                "p50": 16.8252,
+                "p95": 30.5618,
+                "p99": 55.3039,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 10437,
+                  "systemMs": 4204,
+                  "share": 0.9721224031513843,
+                  "perRequestMs": 1.7982068287889954
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.450111,
+                  "p99": 53.575679,
+                  "max": 130.744319,
+                  "samples": 869
+                },
+                "rssBytes": {
+                  "start": 101122048,
+                  "end": 110931968,
+                  "max": 112132096
+                },
+                "probeDurationMs": 15060.8606
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.050088699999964,
+              "endpoints": {
+                "edit": {
+                  "requests": 7715,
+                  "rps": 512.6215634862018,
+                  "p50": 17.1037,
+                  "p95": 43.6181,
+                  "p99": 59.3883,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 7715,
+                "rps": 512.6215634862018,
+                "p50": 17.1037,
+                "p95": 43.6181,
+                "p99": 59.3883,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 10203,
+                  "systemMs": 3984,
+                  "share": 0.9427522328714839,
+                  "perRequestMs": 1.8388852883992224
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.646719,
+                  "p99": 57.901055,
+                  "max": 183.369727,
+                  "samples": 830
+                },
+                "rssBytes": {
+                  "start": 105295872,
+                  "end": 114036736,
+                  "max": 114036736
+                },
+                "probeDurationMs": 15048.492599999998
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 540.8769049527516,
+                "min": 512.6215634862018,
+                "max": 550.3583065074395
+              },
+              "p50": { "median": 16.8252, "min": 16.471, "max": 17.1037 },
+              "p95": { "median": 32.407, "min": 30.5618, "max": 43.6181 },
+              "p99": { "median": 55.893, "min": 55.3039, "max": 59.3883 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "edit": {
+                "rps": {
+                  "median": 540.8769049527516,
+                  "min": 512.6215634862018,
+                  "max": 550.3583065074395
+                },
+                "p50": { "median": 16.8252, "min": 16.471, "max": 17.1037 },
+                "p95": { "median": 32.407, "min": 30.5618, "max": 43.6181 },
+                "p99": { "median": 55.893, "min": 55.3039, "max": 59.3883 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9536699500916489,
+                "min": 0.9427522328714839,
+                "max": 0.9721224031513843
+              },
+              "cpuPerRequestMs": {
+                "median": 1.7982068287889954,
+                "min": 1.7332528666264333,
+                "max": 1.8388852883992224
+              },
+              "eventLoopP99Ms": {
+                "median": 54.493183,
+                "min": 53.575679,
+                "max": 57.901055
+              },
+              "rssMaxBytes": {
+                "median": 114036736,
+                "min": 112132096,
+                "max": 115101696
+              }
+            }
+          }
+        },
+        {
+          "name": "publish",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.038910499999998,
+              "endpoints": {
+                "publish": {
+                  "requests": 18351,
+                  "rps": 1220.2346705900006,
+                  "p50": 7.8635,
+                  "p95": 10.85,
+                  "p99": 13.6095,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 18351,
+                "rps": 1220.2346705900006,
+                "p50": 7.8635,
+                "p95": 10.85,
+                "p99": 13.6095,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 11734,
+                  "systemMs": 3781,
+                  "share": 1.0317318489889569,
+                  "perRequestMs": 0.8454580131872923
+                },
+                "eventLoopDelayMs": {
+                  "p50": 14.417919,
+                  "p99": 20.905983,
+                  "max": 36.175871,
+                  "samples": 1036
+                },
+                "rssBytes": {
+                  "start": 100093952,
+                  "end": 110813184,
+                  "max": 111046656
+                },
+                "probeDurationMs": 15037.822100000001
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 16.007206400000026,
+              "endpoints": {
+                "publish": {
+                  "requests": 19985,
+                  "rps": 1248.5001755209432,
+                  "p50": 7.3508,
+                  "p95": 11.5218,
+                  "p99": 20.477,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 19985,
+                "rps": 1248.5001755209432,
+                "p50": 7.3508,
+                "p95": 11.5218,
+                "p99": 20.477,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 12515,
+                  "systemMs": 3234,
+                  "share": 0.9839358432096204,
+                  "perRequestMs": 0.7880410307730799
+                },
+                "eventLoopDelayMs": {
+                  "p50": 13.467647,
+                  "p99": 51.052543,
+                  "max": 66.256895,
+                  "samples": 1099
+                },
+                "rssBytes": {
+                  "start": 109617152,
+                  "end": 115376128,
+                  "max": 117235712
+                },
+                "probeDurationMs": 16006.124899999999
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 16.027273900000147,
+              "endpoints": {
+                "publish": {
+                  "requests": 19533,
+                  "rps": 1218.7350214311757,
+                  "p50": 7.7294,
+                  "p95": 11.0658,
+                  "p99": 15.8704,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 19533,
+                "rps": 1218.7350214311757,
+                "p50": 7.7294,
+                "p95": 11.0658,
+                "p99": 15.8704,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 13156,
+                  "systemMs": 3016,
+                  "share": 1.0091072113015216,
+                  "perRequestMs": 0.8279322172733323
+                },
+                "eventLoopDelayMs": {
+                  "p50": 14.057471,
+                  "p99": 21.676031,
+                  "max": 42.237951,
+                  "samples": 1127
+                },
+                "rssBytes": {
+                  "start": 100093952,
+                  "end": 111120384,
+                  "max": 111165440
+                },
+                "probeDurationMs": 16026.0474
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 1220.2346705900006,
+                "min": 1218.7350214311757,
+                "max": 1248.5001755209432
+              },
+              "p50": { "median": 7.7294, "min": 7.3508, "max": 7.8635 },
+              "p95": { "median": 11.0658, "min": 10.85, "max": 11.5218 },
+              "p99": { "median": 15.8704, "min": 13.6095, "max": 20.477 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "publish": {
+                "rps": {
+                  "median": 1220.2346705900006,
+                  "min": 1218.7350214311757,
+                  "max": 1248.5001755209432
+                },
+                "p50": { "median": 7.7294, "min": 7.3508, "max": 7.8635 },
+                "p95": { "median": 11.0658, "min": 10.85, "max": 11.5218 },
+                "p99": { "median": 15.8704, "min": 13.6095, "max": 20.477 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 1.0091072113015216,
+                "min": 0.9839358432096204,
+                "max": 1.0317318489889569
+              },
+              "cpuPerRequestMs": {
+                "median": 0.8279322172733323,
+                "min": 0.7880410307730799,
+                "max": 0.8454580131872923
+              },
+              "eventLoopP99Ms": {
+                "median": 21.676031,
+                "min": 20.905983,
+                "max": 51.052543
+              },
+              "rssMaxBytes": {
+                "median": 111165440,
+                "min": 111046656,
+                "max": 117235712
+              }
+            }
+          }
+        },
+        {
+          "name": "own",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.070124200000194,
+              "endpoints": {
+                "own": {
+                  "requests": 3077,
+                  "rps": 204.17880829409225,
+                  "p50": 47.6974,
+                  "p95": 71.7865,
+                  "p99": 109.7057,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3077,
+                "rps": 204.17880829409225,
+                "p50": 47.6974,
+                "p95": 71.7865,
+                "p99": 109.7057,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 13015,
+                  "systemMs": 1813,
+                  "share": 0.9810442702843126,
+                  "perRequestMs": 4.818979525511862
+                },
+                "eventLoopDelayMs": {
+                  "p50": 45.842431,
+                  "p99": 155.058175,
+                  "max": 172.752895,
+                  "samples": 300
+                },
+                "rssBytes": {
+                  "start": 199389184,
+                  "end": 185016320,
+                  "max": 200306688
+                },
+                "probeDurationMs": 15114.5065
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.080651399999857,
+              "endpoints": {
+                "own": {
+                  "requests": 2837,
+                  "rps": 188.12184730959478,
+                  "p50": 52.006,
+                  "p95": 66.8748,
+                  "p99": 81.1008,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 2837,
+                "rps": 188.12184730959478,
+                "p50": 52.006,
+                "p95": 66.8748,
+                "p99": 81.1008,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 13344,
+                  "systemMs": 1922,
+                  "share": 1.010576397599653,
+                  "perRequestMs": 5.381036305956997
+                },
+                "eventLoopDelayMs": {
+                  "p50": 46.956543,
+                  "p99": 81.330175,
+                  "max": 100.990975,
+                  "samples": 311
+                },
+                "rssBytes": {
+                  "start": 142290944,
+                  "end": 184578048,
+                  "max": 184578048
+                },
+                "probeDurationMs": 15106.230499999998
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.058787999999943,
+              "endpoints": {
+                "own": {
+                  "requests": 3035,
+                  "rps": 201.5434442665646,
+                  "p50": 47.9223,
+                  "p95": 79.5793,
+                  "p99": 116.1912,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 3035,
+                "rps": 201.5434442665646,
+                "p50": 47.9223,
+                "p95": 79.5793,
+                "p99": 116.1912,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 13797,
+                  "systemMs": 735,
+                  "share": 0.9633322673393145,
+                  "perRequestMs": 4.788138385502471
+                },
+                "eventLoopDelayMs": {
+                  "p50": 45.350911,
+                  "p99": 130.547711,
+                  "max": 166.330367,
+                  "samples": 294
+                },
+                "rssBytes": {
+                  "start": 178708480,
+                  "end": 191545344,
+                  "max": 191545344
+                },
+                "probeDurationMs": 15085.1378
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 201.5434442665646,
+                "min": 188.12184730959478,
+                "max": 204.17880829409225
+              },
+              "p50": { "median": 47.9223, "min": 47.6974, "max": 52.006 },
+              "p95": { "median": 71.7865, "min": 66.8748, "max": 79.5793 },
+              "p99": { "median": 109.7057, "min": 81.1008, "max": 116.1912 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "own": {
+                "rps": {
+                  "median": 201.5434442665646,
+                  "min": 188.12184730959478,
+                  "max": 204.17880829409225
+                },
+                "p50": { "median": 47.9223, "min": 47.6974, "max": 52.006 },
+                "p95": { "median": 71.7865, "min": 66.8748, "max": 79.5793 },
+                "p99": { "median": 109.7057, "min": 81.1008, "max": 116.1912 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 0.9810442702843126,
+                "min": 0.9633322673393145,
+                "max": 1.010576397599653
+              },
+              "cpuPerRequestMs": {
+                "median": 4.818979525511862,
+                "min": 4.788138385502471,
+                "max": 5.381036305956997
+              },
+              "eventLoopP99Ms": {
+                "median": 130.547711,
+                "min": 81.330175,
+                "max": 155.058175
+              },
+              "rssMaxBytes": {
+                "median": 191545344,
+                "min": 184578048,
+                "max": 200306688
+              }
+            }
+          }
+        },
+        {
+          "name": "login",
+          "repeats": [
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.077464500000001,
+              "endpoints": {
+                "login": {
+                  "requests": 767,
+                  "rps": 50.87062217921322,
+                  "p50": 194.2301,
+                  "p95": 226.2304,
+                  "p99": 280.133,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 767,
+                "rps": 50.87062217921322,
+                "p50": 194.2301,
+                "p95": 226.2304,
+                "p99": 280.133,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 52890,
+                  "systemMs": 3797,
+                  "share": 3.7594019866927764,
+                  "perRequestMs": 73.90743155149934
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.556607,
+                  "p99": 23.920639,
+                  "max": 74.907647,
+                  "samples": 967
+                },
+                "rssBytes": {
+                  "start": 94150656,
+                  "end": 135000064,
+                  "max": 163430400
+                },
+                "probeDurationMs": 15078.728000000001
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.123874399999854,
+              "endpoints": {
+                "login": {
+                  "requests": 758,
+                  "rps": 50.119432359211295,
+                  "p50": 196.9571,
+                  "p95": 234.607,
+                  "p99": 302.8846,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 758,
+                "rps": 50.119432359211295,
+                "p50": 196.9571,
+                "p95": 234.607,
+                "p99": 302.8846,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 52547,
+                  "systemMs": 3687,
+                  "share": 3.71788497844752,
+                  "perRequestMs": 74.18733509234829
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.335423,
+                  "p99": 24.199167,
+                  "max": 51.478527,
+                  "samples": 983
+                },
+                "rssBytes": {
+                  "start": 93536256,
+                  "end": 144175104,
+                  "max": 163659776
+                },
+                "probeDurationMs": 15125.266199999998
+              }
+            },
+            {
+              "sha": "cf21036324f905c5947d3c12e2abe10c6f9296ec",
+              "seconds": 15.082642100000056,
+              "endpoints": {
+                "login": {
+                  "requests": 687,
+                  "rps": 45.54904873065956,
+                  "p50": 208.6589,
+                  "p95": 267.7514,
+                  "p99": 374.6979,
+                  "errors": 0,
+                  "non2xx": 0,
+                  "connErrors": 0
+                }
+              },
+              "total": {
+                "requests": 687,
+                "rps": 45.54904873065956,
+                "p50": 208.6589,
+                "p95": 267.7514,
+                "p99": 374.6979,
+                "errors": 0,
+                "non2xx": 0,
+                "connErrors": 0
+              },
+              "resources": {
+                "cpu": {
+                  "userMs": 47578,
+                  "systemMs": 6500,
+                  "share": 3.5853842267479252,
+                  "perRequestMs": 78.71615720524018
+                },
+                "eventLoopDelayMs": {
+                  "p50": 15.491071,
+                  "p99": 23.756799,
+                  "max": 27.738111,
+                  "samples": 977
+                },
+                "rssBytes": {
+                  "start": 103890944,
+                  "end": 149536768,
+                  "max": 171909120
+                },
+                "probeDurationMs": 15082.9023
+              }
+            }
+          ],
+          "summary": {
+            "total": {
+              "rps": {
+                "median": 50.119432359211295,
+                "min": 45.54904873065956,
+                "max": 50.87062217921322
+              },
+              "p50": { "median": 196.9571, "min": 194.2301, "max": 208.6589 },
+              "p95": { "median": 234.607, "min": 226.2304, "max": 267.7514 },
+              "p99": { "median": 302.8846, "min": 280.133, "max": 374.6979 },
+              "errors": { "median": 0, "min": 0, "max": 0 }
+            },
+            "endpoints": {
+              "login": {
+                "rps": {
+                  "median": 50.119432359211295,
+                  "min": 45.54904873065956,
+                  "max": 50.87062217921322
+                },
+                "p50": { "median": 196.9571, "min": 194.2301, "max": 208.6589 },
+                "p95": { "median": 234.607, "min": 226.2304, "max": 267.7514 },
+                "p99": { "median": 302.8846, "min": 280.133, "max": 374.6979 },
+                "errors": { "median": 0, "min": 0, "max": 0 }
+              }
+            },
+            "resources": {
+              "cpuShare": {
+                "median": 3.71788497844752,
+                "min": 3.5853842267479252,
+                "max": 3.7594019866927764
+              },
+              "cpuPerRequestMs": {
+                "median": 74.18733509234829,
+                "min": 73.90743155149934,
+                "max": 78.71615720524018
+              },
+              "eventLoopP99Ms": {
+                "median": 23.920639,
+                "min": 23.756799,
+                "max": 24.199167
+              },
+              "rssMaxBytes": {
+                "median": 163659776,
+                "min": 163430400,
+                "max": 171909120
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
