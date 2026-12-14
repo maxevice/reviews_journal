@@ -1,4 +1,5 @@
-// Т30–Т32: короткий прогін `npm run load` (1 повтор по 1 с) на маленькій БД; у звіті —
+// Т30–Т32: короткий прогін `npm run load -- --scenario mixed` без прогріву (1 повтор по 1 с)
+// на маленькій БД; у звіті —
 // показники кожного ендпоінта, SHA поточного коміту й ресурси сервера.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -11,9 +12,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const script = (name) => path.join(ROOT, "scripts", "perf", name);
 
+// `mixed` — Н1 і Н2 одночасно: усі вісім ендпоінтів в одному процесі сервера (spec, Т30).
 const EXPECTED = {
-  read: { read: ["title", "profile", "ranking"] },
-  author: { author: ["draft", "edit", "publish", "own", "login"] },
   mixed: {
     mixed: [
       "title",
@@ -26,18 +26,6 @@ const EXPECTED = {
       "login",
     ],
   },
-  endpoints: Object.fromEntries(
-    [
-      "title",
-      "profile",
-      "ranking",
-      "draft",
-      "edit",
-      "publish",
-      "own",
-      "login",
-    ].map((e) => [e, [e]]),
-  ),
 };
 
 let dir;
@@ -53,11 +41,13 @@ before(async () => {
   ]);
   execFileSync(process.execPath, [
     script("load.js"),
-    ...["--db", db, "--out", dir],
+    ...["--scenario", "mixed", "--db", db, "--out", dir],
     ...["--repeats", "1", "--duration", "1", "--warmup", "0"],
   ]);
-  report = JSON.parse(await readFile(path.join(dir, "load.json"), "utf8"));
-  markdown = await readFile(path.join(dir, "load.md"), "utf8");
+  report = JSON.parse(
+    await readFile(path.join(dir, "load-mixed.json"), "utf8"),
+  );
+  markdown = await readFile(path.join(dir, "load-mixed.md"), "utf8");
 });
 
 after(async () => {
@@ -67,7 +57,7 @@ after(async () => {
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
 
 describe("звіт навантаження", () => {
-  test("Т30: усі сценарії; по кожному ендпоінту — запити/с, p50, p95, p99, помилки: медіана, мін, макс", () => {
+  test("Т30: прогін mixed; по кожному ендпоінту — запити/с, p50, p95, p99, помилки: медіана, мін, макс", () => {
     assert.deepEqual(
       report.scenarios.map((s) => s.name),
       Object.keys(EXPECTED),
