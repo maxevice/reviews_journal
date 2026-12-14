@@ -54,6 +54,7 @@ describe("старт сервера", () => {
       assert.deepEqual(line.migrations, [
         "0001-reviews-title-status.sql",
         "0002-review-aspects-aspect.sql",
+        "0003-ranking-aggregates-order.sql",
       ]);
       assert.match(line.bp, /^startup-/);
       assert.ok(
