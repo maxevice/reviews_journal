@@ -8,6 +8,8 @@
 
 ## Статус
 
+Завдання 5, частина А: відтворюваний вимір під навантаженням — дані для виміру, сценарії Н1–Н4, звіт з перцентилями й розкидом, ресурси сервера, CPU-профіль і плани запитів ([ADR 0027](adr/0027-load-testing-and-profiling.md)); базова лінія — [`perf/baseline/`](perf/baseline/), див. [нижче](#виміри-продуктивності). Код застосунку (`src/`) не змінювався.
+
 Завдання 4: CI на GitHub Actions ([ADR 0023](adr/0023-ci-github-actions.md)) на кожен PR у `main` і кожен коміт у `main`; застосунок пакується в Docker-образ ([ADR 0024](adr/0024-container-image.md)) і після зеленого CI на `main` розгортається на стейдж Render ([ADR 0025](adr/0025-staging-render.md)). Зміни БД поділено на кроки: міграції структури до прийому запитів, індекси й оновлення даних — після ([ADR 0026](adr/0026-zero-downtime-migrations.md)). `GET /version` показує SHA запущеного коміту.
 
 Завдання 3: тести розкладено на unit (`taste`), інтеграційні (БД на файлі) і E2E (сервер окремим процесом), усі запускаються однією командою з перевіркою покриття; мутаційне тестування — Stryker ([ADR 0022](adr/0022-mutation-testing-stryker.md)).
@@ -107,14 +109,14 @@ curl http://127.0.0.1:3000/api/users/alice
 npm run test:all
 ```
 
-| Команда                    | Що запускає                                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8)                                                                 |
-| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9); індекси й оновлення даних після старту (Т26, Т27)           |
-| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); порядок старту й індекс, що не створився (Т26); smoke-тест                                       |
-| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                                                                                 |
-| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/), [`test/scripts/`](test/scripts/) — перевірки CI по комітах і звірка версії Node); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12) |
-| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                                                                                         |
+| Команда                    | Що запускає                                                                                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run test:unit`        | [`test/unit/`](test/unit/): профіль смаку за [`docs/taste-profile.md`](docs/taste-profile.md); падає, якщо покриття гілок `src/modules/taste/` менше 100% (Т8); статистика звіту навантаження (Т30)                                                                                  |
+| `npm run test:integration` | [`test/integration/`](test/integration/): БД на справжньому файлі — міграції, повторний старт, схема новіша за код, зайнята БД; початкові дані; конфігурація (Т9); індекси й оновлення даних після старту (Т26, Т27)                                                                 |
+| `npm run test:e2e`         | [`test/e2e/`](test/e2e/): `src/server.js` окремим процесом — шлях від реєстрації до виходу, перезапуск на тій самій БД (Т10); порядок старту й індекс, що не створився (Т26); smoke-тест                                                                                             |
+| `npm run test:smoke`       | лише smoke: застосунок стартує, відповідає на `/health`, без робочої БД завершується з кодом 1                                                                                                                                                                                       |
+| `npm run test:all`         | `test:unit`, потім усі тести (`unit`, `integration`, `e2e`, [`test/api/`](test/api/), [`test/scripts/`](test/scripts/) — перевірки CI по комітах, звірка версії Node, генератор даних і короткий прогін навантаження, ~30 с); падає, якщо покриття гілок `src/` менше 96% (Т11, Т12) |
+| `npm run mutation`         | мутаційне тестування (Т13), див. нижче                                                                                                                                                                                                                                               |
 
 [`test/api/`](test/api/) — тести API за критеріями Завдання 2 через `fastify.inject` на SQLite `:memory:`; не змінюються (Т16), лише додано `version.test.js` (Т24). Спільні хелпери — [`test/helpers.js`](test/helpers.js).
 
@@ -128,7 +130,7 @@ Stryker з tap-runner ([ADR 0022](adr/0022-mutation-testing-stryker.md)), кон
 
 ### Окремий критерій
 
-Тест кожного критерію названо з його номера: 1–16 і Т1–Т7 - docs/spec-task-2.md, Т8–Т17 - docs/spec-task-3.md, Т18–Т28 - spec.md. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
+Тест кожного критерію названо з його номера: 1–16 і Т1–Т7 - docs/spec-task-2.md, Т8–Т17 - docs/spec-task-3.md, Т18–Т28 - docs/spec-task-4.md, Т29–Т35 - spec.md. Один критерій можна запустити окремо — номер із двокрапкою, щоб `критерій 1` не зачепив 10–16:
 
 ```bash
 node --test --test-name-pattern="критерій 13:" "test/**/*.test.js"
@@ -136,6 +138,29 @@ node --test --test-name-pattern="Т4:" "test/**/*.test.js"
 ```
 
 Т3 перевіряється не одним прогоном, а порівнянням етапів: `git checkout 3b0044c && npm test` і `git diff --stat 3b0044c..HEAD -- test/api/`.
+
+## Виміри продуктивності
+
+Скрипти — [`scripts/perf/`](scripts/perf/), рішення — [ADR 0027](adr/0027-load-testing-and-profiling.md) і [`ai/task-5-decisions.md`](ai/task-5-decisions.md). Усе запускається на тій самій машині, що й сервер; числа порівнюються лише між прогонами на одній машині.
+
+```sh
+npm run load:data                                  # БД для виміру, ~40 с
+npm run load                                       # Н1–Н4, звіт у perf/load.md і perf/load.json, ~20 хв
+npm run load -- --scenario read                    # один сценарій: read, author, mixed, endpoints
+npm run profile -- --scenario endpoints            # CPU-профіль і топ 15 функцій за власним часом
+npm run explain                                    # кожен SQL-запит Н4: виклики, рядки, час, план
+```
+
+| Команда             | Що робить                                                                                                                                                                                                                     | Результат                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `npm run load:data` | 2 000 користувачів, 20 000 тайтлів, 200 000 рев'ю (90% опубліковані), ~1,3 млн оцінок аспектів через репозиторії модулів, з фіксованим зерном; повтор дає ті самі дані (Т29). Пароль усіх користувачів — `load-password-0027` | `perf/data/load.db` і опис `load.db.json` (не комітяться) |
+| `npm run load`      | кожен повтор: свіжа копія БД → новий процес сервера з SHA поточного коміту → прогрів 5 с → вимір 30 с (у Н4 — 15 с); повторів 5 (у Н4 — 3); запити/с, p50/p95/p99, помилки, CPU, затримка циклу подій, RSS (Т30–Т32)          | `perf/load.md`, `perf/load.json` (`load-<сценарій>.*`)    |
+| `npm run profile`   | сервер з `--cpu-prof` на весь сценарій, один повтор (Т33)                                                                                                                                                                     | `perf/profile-<сценарій>.cpuprofile` і `.md` з топом 15   |
+| `npm run explain`   | один повтор Н4 з `LOG_LEVEL=debug`; із логу запитів з `bp` — виклики, рядки, медіана й p99 часу; `EXPLAIN QUERY PLAN` і кількість рядків таблиць (Т34)                                                                        | `perf/explain.md` і консоль                               |
+
+Спільні параметри: `--db <файл>` (за замовчуванням `perf/data/load.db`), `--out <папка>` (за замовчуванням `perf/`), `--repeats`, `--duration`, `--warmup` (секунди) — для короткого прогону. Генератор: `--out`, `--users`, `--titles`, `--reviews`, `--seed`. Профіль відкривається в Chrome DevTools: Performance → Load profile. Якщо в робочій копії є незакомічені зміни поза `perf/`, звіт це позначає.
+
+Базова лінія — [`perf/baseline/`](perf/baseline/): [`load.md`](perf/baseline/load.md) (і `load.json`), [`profile-endpoints.md`](perf/baseline/profile-endpoints.md), [`explain.md`](perf/baseline/explain.md); відтворюється тими самими командами з `--out perf/baseline`. Перевірка Т35: `git merge-base --is-ancestor <SHA зі звіту> HEAD`.
 
 ## CI і розгортання
 
@@ -157,8 +182,9 @@ docker run --rm -p 3000:3000 -e DB_PATH=/app/data/reviews.sqlite -e SEED=1 revie
 - [`spec.md`](spec.md) — специфікація поточного етапу
 - [docs/spec-task-2.md](docs/spec-task-2.md) — специфікація Завдання 2
 - [docs/spec-task-3.md](docs/spec-task-3.md) — специфікація Завдання 3
+- [docs/spec-task-4.md](docs/spec-task-4.md) — специфікація Завдання 4
 - [`docs/`](docs/) — [архітектура](docs/architecture.md), [ER-діаграма](docs/er.md), [API](docs/api.md), [помилки](docs/errors.md), [що поза обсягом](docs/scope.md), [аудит](docs/audit.md)
 - [`adr/`](adr/) — архітектурні рішення ([перелік](adr/README.md))
 - [`standards/`](standards/) — [формат spec](standards/spec-format.md) і [ADR](standards/adr-format.md), [Definition of Done](standards/definition-of-done.md), [перелік перевірок](standards/checks.md)
-- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md); етап B — [рішення](ai/stage-b-decisions.md) і [відкриті питання](ai/stage-b-questions.md); Завдання 3 — [рішення](ai/task-3-decisions.md), [питання](ai/task-3-questions.md) і [чернетка розбору мутантів](ai/task-3-mutation-draft.md); Завдання 4 — [рішення](ai/task-4-decisions.md) і [питання](ai/task-4-questions.md)
+- [`ai/`](ai/) — сліди роботи з AI: діалог про вимоги й архітектуру, промпти, рев'ю, звіт агента; етап A — [рішення](ai/stage-a-decisions.md) і [відкриті питання](ai/stage-a-questions.md); етап B — [рішення](ai/stage-b-decisions.md) і [відкриті питання](ai/stage-b-questions.md); Завдання 3 — [рішення](ai/task-3-decisions.md), [питання](ai/task-3-questions.md) і [чернетка розбору мутантів](ai/task-3-mutation-draft.md); Завдання 4 — [рішення](ai/task-4-decisions.md) і [питання](ai/task-4-questions.md); Завдання 5 — [рішення](ai/task-5-decisions.md) і [питання](ai/task-5-questions.md)
 - [`CLAUDE.md`](CLAUDE.md) — інструкції для агента
