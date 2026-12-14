@@ -76,6 +76,9 @@ export function openDatabase(path, { busyTimeoutMs = BUSY_TIMEOUT_MS } = {}) {
       PRAGMA foreign_keys = ON;
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
+      -- Кеш сторінок 64 МБ (від'ємне — у КіБ): з типовим ~2 МБ індекс списку за аспектом
+      -- не вміщується, і сторінки читаються системними викликами (docs/er.md; ADR 0028).
+      PRAGMA cache_size = -65536;
     `);
     registerFunctions(db);
     const row = db.prepare("SELECT 1 AS ok").get();

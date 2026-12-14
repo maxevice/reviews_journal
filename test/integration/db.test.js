@@ -151,6 +151,7 @@ describe("Т9: БД на файлі", () => {
       assert.equal(pragma(db, "journal_mode"), "wal");
       assert.equal(pragma(db, "synchronous"), 1); // NORMAL
       assert.equal(pragma(db, "busy_timeout"), 5000);
+      assert.equal(pragma(db, "cache_size"), -65536); // 64 МБ, ADR 0028
     });
     const db = openDatabase(temp.file("timeout.sqlite"), { busyTimeoutMs: 50 });
     try {
