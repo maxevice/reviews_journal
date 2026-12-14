@@ -50,7 +50,20 @@ export function readDataMeta(dbFile) {
       `немає даних для виміру ${dbFile}; спершу npm run load:data`,
     );
   }
-  return JSON.parse(readFileSync(metaFile, "utf8"));
+  const meta = JSON.parse(readFileSync(metaFile, "utf8"));
+  const missing = [
+    "volume",
+    "titlesByType",
+    "aspects",
+    "counts",
+    "published",
+  ].filter((key) => meta[key] === undefined);
+  if (missing.length > 0) {
+    throw new Error(
+      `опис даних ${metaFile} застарів (немає ${missing.join(", ")}); перегенеруй: npm run load:data`,
+    );
+  }
+  return meta;
 }
 
 /** Що саме міряли (spec, Т31): машина, Node, дані, коміт. */

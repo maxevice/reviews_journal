@@ -4,20 +4,36 @@
 //   stop  — кінець виміру: пише показники у файл `PERF_PROBE_OUT` і відповідає `stopped`;
 //   exit  — штатне завершення процесу (потрібне, щоб `--cpu-prof` записав профіль).
 import { writeFileSync } from "node:fs";
-import { monitorEventLoopDelay, performance } from "node:perf_hooks";
+import { createHistogram, performance } from "node:perf_hooks";
 import { clearInterval, setInterval } from "node:timers";
 
 const RSS_SAMPLE_MS = 100;
+// Затримка циклу подій: таймер кожні 10 мс записує, на скільки він запізнився. Те саме робить
+// `monitorEventLoopDelay`, але той не має способу записати незавершений проміжок: якщо цикл
+// заблоковано весь вимір (список за аспектом під 10 з'єднаннями), його гістограма порожня й
+// дає 0. Тут у кінці виміру записується й проміжок від останнього спрацювання таймера.
+const LOOP_SAMPLE_MS = 10;
 const ns = (v) => v / 1e6;
 
 let state = null;
 
 function start() {
-  const histogram = monitorEventLoopDelay({ resolution: 10 });
-  histogram.enable();
+  const histogram = createHistogram();
   const rss = process.memoryUsage.rss();
+  let last = performance.now();
+  const record = (delayMs) =>
+    histogram.record(Math.max(1, Math.round(delayMs * 1e6)));
   state = {
     histogram,
+    finish() {
+      record(performance.now() - last);
+      clearInterval(this.loopTimer);
+    },
+    loopTimer: setInterval(() => {
+      const now = performance.now();
+      record(now - last - LOOP_SAMPLE_MS);
+      last = now;
+    }, LOOP_SAMPLE_MS).unref(),
     started: performance.now(),
     usage: process.resourceUsage(),
     rssStart: rss,
@@ -32,7 +48,7 @@ function stop() {
   const { histogram, started, usage, rssStart, timer } = state;
   const usageEnd = process.resourceUsage();
   const durationMs = performance.now() - started;
-  histogram.disable();
+  state.finish();
   clearInterval(timer);
   const rssEnd = process.memoryUsage.rss();
   const result = {
@@ -45,6 +61,7 @@ function stop() {
       p50: ns(histogram.percentile(50)),
       p99: ns(histogram.percentile(99)),
       max: ns(histogram.max),
+      samples: histogram.count,
     },
     rssBytes: {
       start: rssStart,
