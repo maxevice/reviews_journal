@@ -1,0 +1,10 @@
+{
+  "name": "@reviews-journal/rankings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Список тайтлів за аспектом: правила агрегатів і контракт портів (ADR 0029-0031)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
