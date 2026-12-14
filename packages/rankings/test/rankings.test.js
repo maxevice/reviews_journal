@@ -228,7 +228,7 @@ describe("Т43: список за аспектом на сховищі в пам
     assert.equal(rankings.list("plot").total, 0);
   });
 
-  test("зміна без нової оцінки для пари, якої ще немає, пропускається (ADR 0026)", () => {
+  test("зміна без нової оцінки для пари, якої ще немає, пропускається", () => {
     const { store, rankings } = setup();
     rankings.applyReviewChange(review(title(1, "Dune"), { plot: 10 }), null);
     assert.deepEqual(store.rows(), []);

@@ -272,14 +272,16 @@ describe("Т27: оновлення даних після старту", () => {
     }
   });
 
-  test("Т27: папки оновлень даних може не бути — крок порожній і без помилок", async () => {
+  test("Т27: оновлень даних у репозиторії поки немає, папки може не бути — крок порожній і без помилок", async () => {
     const db = structureOnly("data-none.sqlite");
     try {
-      const { result, lines } = await asStartup(() =>
-        updateData(db, { dir: temp.file("no-such-dir") }),
-      );
-      assert.deepEqual(result, { done: [], failed: [] });
-      assert.deepEqual(lines, []);
+      for (const options of [{}, { dir: temp.file("no-such-dir") }]) {
+        const { result, lines } = await asStartup(() =>
+          updateData(db, options),
+        );
+        assert.deepEqual(result, { done: [], failed: [] });
+        assert.deepEqual(lines, []);
+      }
     } finally {
       db.close();
     }

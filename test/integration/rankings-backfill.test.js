@@ -1,18 +1,21 @@
-// Т39: якщо в БД уже є рев'ю, агрегати списку за аспектом заповнює оновлення даних після
-// старту (ADR 0026, 0028). БД зі старою схемою (лише 0001-init.sql) і рев'ю → усі кроки старту,
-// як у src/server.js → списки через API збігаються з перерахунком за запитом з docs/er.md.
+// Т39: якщо в БД уже є рев'ю, агрегати списку за аспектом один раз заповнює міграція, що
+// створює таблицю, — на кроці міграцій структури, до того як сервер приймає запити (ADR 0028).
+// БД зі старою схемою (лише 0001-init.sql) і рев'ю → старт, як у src/server.js → списки через API
+// збігаються з перерахунком за запитом з docs/er.md; другий старт нічого не виконує.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { buildApp } from "../../src/app.js";
 import {
   averageFromHalfPoints,
+  buildIndexes,
   createDb,
+  migrateDatabase,
   openDatabase,
   runInProcessContext,
   updateData,
 } from "../../src/modules/shared/index.js";
-import { api, migrateAll } from "../helpers.js";
+import { api } from "../helpers.js";
 import { aspectKeys, recomputed } from "./rankings-setup.js";
 import { useTempDir } from "./temp-db.js";
 
@@ -100,9 +103,36 @@ function oldDatabase(name) {
   return database;
 }
 
+/** Кроки старту як у src/server.js (ADR 0026): що застосовано на кожному кроці. */
+async function start(database) {
+  const migrations = migrateDatabase(database);
+  // Сервер у цей момент уже приймав би запити: агрегати мають бути заповнені.
+  const filledBeforeServing = database
+    .prepare("SELECT COUNT(*) AS n FROM ranking_aggregates")
+    .get().n;
+  const { indexes, data } = await runInProcessContext(
+    "startup",
+    silentLogger,
+    async () => ({
+      indexes: await buildIndexes(database),
+      data: await updateData(database),
+    }),
+  );
+  return { migrations, filledBeforeServing, indexes, data };
+}
+
+const stored = (database) =>
+  database
+    .prepare("SELECT * FROM ranking_aggregates ORDER BY aspect, title_id")
+    .all();
+
 describe("Т39: агрегати для наявних рев'ю", () => {
-  test("Т39: стара схема з рев'ю → старт → списки за аспектом збігаються з перерахунком", async () => {
-    const database = await migrateAll(oldDatabase("old.sqlite"));
+  test("Т39: стара схема з рев'ю → старт → агрегати заповнені ще до прийому запитів, списки збігаються з перерахунком", async () => {
+    const database = oldDatabase("old.sqlite");
+    const first = await start(database);
+    assert.deepEqual(first.migrations, ["0002-ranking-aggregates.sql"]);
+    assert.ok(first.filledBeforeServing > 0);
+    assert.equal(first.filledBeforeServing, stored(database).length);
     const app = buildApp({ db: createDb(database), logger: false });
     await app.ready();
     try {
@@ -137,45 +167,25 @@ describe("Т39: агрегати для наявних рев'ю", () => {
     }
   });
 
-  test("Т39: оновлення даних виправляє пару, яку змінили запити до нього, і на повторному старті нічого не змінює", async () => {
-    const database = await migrateAll(oldDatabase("partial.sqlite"));
+  test("Т39: другий старт агрегатів не перераховує — жодної міграції чи оновлення даних", async () => {
+    const file = temp.file("restart.sqlite");
+    const database = oldDatabase("restart.sqlite");
+    await start(database);
+    const filled = stored(database);
+    database.close();
+
+    const again = openDatabase(file);
     try {
-      const stored = () =>
-        database
-          .prepare("SELECT * FROM ranking_aggregates ORDER BY aspect, title_id")
-          .all();
-      const filled = stored();
-      // Пара, до якої оновлення ще не дійшло, а публікація вже додала одну оцінку;
-      // і пара з неповною сумою. Наступний старт має повернути перерахунок.
-      const [first, second] = filled;
-      database
-        .prepare(
-          "UPDATE ranking_aggregates SET ratings = 1, score_sum = 20, avg_score = 20 WHERE aspect = ? AND title_id = ?",
-        )
-        .run(first.aspect, first.title_id);
-      database
-        .prepare(
-          "DELETE FROM ranking_aggregates WHERE aspect = ? AND title_id = ?",
-        )
-        .run(second.aspect, second.title_id);
-
-      const run = () =>
-        runInProcessContext("startup", silentLogger, () =>
-          updateData(database),
-        );
-      assert.deepEqual(await run(), {
-        done: ["0001-ranking-aggregates.sql"],
-        failed: [],
-      });
-      assert.deepEqual(stored(), filled);
-
       const changes = () =>
-        database.prepare("SELECT total_changes() AS n").get().n;
+        again.prepare("SELECT total_changes() AS n").get().n;
       const before = changes();
-      await run();
-      assert.equal(changes(), before, "повторний старт нічого не змінив");
+      const second = await start(again);
+      assert.deepEqual(second.migrations, []);
+      assert.deepEqual(second.data, { done: [], failed: [] });
+      assert.equal(changes(), before, "другий старт нічого не змінив");
+      assert.deepEqual(stored(again), filled);
     } finally {
-      database.close();
+      again.close();
     }
   });
 });

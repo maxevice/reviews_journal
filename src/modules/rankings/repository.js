@@ -61,7 +61,7 @@ export function createRankingsRepository(db) {
   /**
    * Оцінку прибрано чи змінено (`ratings` <= 0): спершу видаляються пари, кількість яких
    * стала б 0 (CHECK не пропускає рядок з 0 навіть на мить), потім решта оновлюється.
-   * Пари, якої немає, зміна не стосується (порт, ADR 0026).
+   * Пари, якої немає, зміна не стосується (так описано в порту).
    * @param {readonly AggregateChange[]} changes
    */
   function changeRatings(changes) {
