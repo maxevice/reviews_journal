@@ -1,6 +1,6 @@
 # Аудит - Завдання 4: CI/CD і розгортання
 
-Слід роботи з агентом - [`ai/14`](../ai/14-task-4-prompt.md), [`ai/15`](../ai/15-task-4-review.md). Вимоги - [`spec.md`](../spec.md) (Т18–Т28), рішення - ADR [0023](../adr/0023-ci-github-actions.md)–[0026](../adr/0026-zero-downtime-migrations.md). Стейдж - https://reviews-journal.onrender.com.
+Слід роботи з агентом - [`ai/14`](../ai/14-task-4-prompt.md), [`ai/15`](../ai/15-task-4-review.md). Вимоги - [`spec-task-4.md`](spec-task-4.md) (Т18–Т28), рішення - ADR [0023](../adr/0023-ci-github-actions.md)–[0026](../adr/0026-zero-downtime-migrations.md). Стейдж - https://reviews-journal.onrender.com.
 
 ## 1. CI справді падає на порушеннях (Т20, Т21)
 
