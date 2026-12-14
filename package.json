@@ -28,6 +28,7 @@
     "load": "node scripts/perf/load.js",
     "profile": "node scripts/perf/profile.js",
     "explain": "node scripts/perf/explain.js",
+    "perf:compare": "node scripts/perf/compare.js",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
