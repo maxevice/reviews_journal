@@ -2,26 +2,26 @@
 
 Згенеровано `npm run profile` (spec, Т33; ADR 0027). Власний час (self time) — час семплів, коли функція була на вершині стека; простій циклу подій `(idle)` не входить у перелік.
 
-- Коміт (`GET /version`): `cf21036324f905c5947d3c12e2abe10c6f9296ec`
+- Коміт (`GET /version`): `8a38dded51e28ede71f3fe7a8d268150303f539a`
 - Node v26.13.1; 13th Gen Intel(R) Core(TM) i5-13420H, ядер: 12
 - Дані: 2000 користувачів, 20000 тайтлів, 200000 рев'ю, 1306737 оцінок аспектів
 - Сценарій: групи title, profile, ranking, draft, edit, publish, own, login по черзі в одному процесі, прогрів 5 с, вимір 15 с на групу; профіль охоплює весь процес, від старту до завершення
-- Тривалість профілю: 186.1 с, з них простій 33.2 с
+- Тривалість профілю: 176.7 с, з них простій 33.4 с
 
 | #   | Функція               | Де                                          | Власний час, мс | Частка профілю |
 | --- | --------------------- | ------------------------------------------- | --------------- | -------------- |
-| 1   | `execute`             | `src/modules/shared/db.js:292:19`           | 81193           | 43.6%          |
-| 2   | `control`             | `src/modules/shared/db.js:322:19`           | 15963           | 8.6%           |
-| 3   | `plain`               | `src/modules/shared/db.js:271:15`           | 10829           | 5.8%           |
-| 4   | `execInTransaction`   | `src/modules/shared/db.js:168:27`           | 8662            | 4.7%           |
-| 5   | `writeUtf8String`     | —                                           | 6574            | 3.5%           |
-| 6   | `serialize`           | `node_modules/fastify/lib/reply.js:1085:20` | 3249            | 1.7%           |
-| 7   | `sql`                 | `src/modules/shared/db.js:34:20`            | 1936            | 1.0%           |
-| 8   | `(program)`           | —                                           | 1329            | 0.7%           |
-| 9   | `presentReview`       | `src/modules/reviews/present.js:4:30`       | 1250            | 0.7%           |
-| 10  | `(garbage collector)` | —                                           | 1068            | 0.6%           |
-| 11  | `ranks`               | `src/modules/taste/profile.js:10:22`        | 999             | 0.5%           |
-| 12  | `(anonymous)`         | —                                           | 851             | 0.5%           |
-| 13  | `prepare`             | `src/modules/shared/db.js:283:19`           | 430             | 0.2%           |
-| 14  | `computeTasteProfile` | `src/modules/taste/profile.js:60:36`        | 409             | 0.2%           |
-| 15  | `aspectsOf`           | `src/modules/reviews/repository.js:113:21`  | 390             | 0.2%           |
+| 1   | `execute`             | `src/modules/shared/db.js:295:19`           | 72564           | 41.1%          |
+| 2   | `control`             | `src/modules/shared/db.js:325:19`           | 16492           | 9.3%           |
+| 3   | `plain`               | `src/modules/shared/db.js:274:15`           | 12367           | 7.0%           |
+| 4   | `writeUtf8String`     | —                                           | 9151            | 5.2%           |
+| 5   | `serialize`           | `node_modules/fastify/lib/reply.js:1085:20` | 3705            | 2.1%           |
+| 6   | `sql`                 | `src/modules/shared/db.js:34:20`            | 2102            | 1.2%           |
+| 7   | `(garbage collector)` | —                                           | 1407            | 0.8%           |
+| 8   | `(program)`           | —                                           | 1352            | 0.8%           |
+| 9   | `presentReview`       | `src/modules/reviews/present.js:4:30`       | 1334            | 0.8%           |
+| 10  | `ranks`               | `src/modules/taste/profile.js:10:22`        | 1036            | 0.6%           |
+| 11  | `(anonymous)`         | —                                           | 759             | 0.4%           |
+| 12  | `writeString`         | —                                           | 504             | 0.3%           |
+| 13  | `prepare`             | `src/modules/shared/db.js:286:19`           | 503             | 0.3%           |
+| 14  | `aspectsOf`           | `src/modules/reviews/repository.js:113:21`  | 495             | 0.3%           |
+| 15  | `Hash`                | `node:internal/crypto/hash:105:14`          | 475             | 0.3%           |
