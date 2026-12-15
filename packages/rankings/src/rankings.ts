@@ -1,4 +1,5 @@
 // Фабрика бібліотеки (ADR 0030): сховище й довідник аспектів - параметрами.
+import "node:fs";
 import { reviewChanges } from "./changes.ts";
 import type {
   PageRequest,
