@@ -116,7 +116,7 @@ export function createRankingsRepository(db) {
         db.get(sql`
           SELECT COUNT(*) AS total FROM ranking_aggregates WHERE aspect = ${aspect}`)
       );
-      return row.total;
+      return String(row.total);
     },
 
     apply(changes) {
