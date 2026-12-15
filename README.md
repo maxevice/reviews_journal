@@ -3,6 +3,8 @@
 > **Аудит Завдання 1:** [`docs/audit.md`](docs/audit.md). DEFENSE прикріплено в Classroom.
 > **Аудит Завдання 2:** [`docs/audit-task-2.md`](docs/audit-task-2.md). DEFENSE прикріплено в Classroom.
 > **Аудит Завдання 3:** [`docs/audit-task-3.md`](docs/audit-task-3.md). DEFENSE прикріплено в Classroom.
+> **Аудит Завдання 4:** [`docs/audit-task-4.md`](docs/audit-task-4.md). DEFENSE прикріплено в Classroom.
+> **Аудит Завдання 5:** [`docs/audit-task-5.md`](docs/audit-task-5.md). DEFENSE прикріплено в Classroom.
 
 Журнал рев'ю фільмів, серіалів і ігор для тих, кому бракує глибини Backloggd і Letterboxd. Крім загальної оцінки, автор оцінює й коментує окремі аспекти (сюжет, темп, геймплей тощо). З цього будується профіль смаку — які аспекти найсильніше впливають на його вердикт. Окремо є список тайтлів за аспектом: від найкращих до найгірших.
 
