@@ -1,0 +1,879 @@
+
+> <ide_opened_file>The user opened the file
+  c:\універ\nodejs\project\reviews_journal\spec.md in the IDE. This may or may
+  not be related to the current task.</ide_opened_file>
+
+> Завдання 5, частина Б, за spec.md (Т36–Т45) і ADR 0028–0031. Список за
+  аспектом переводимо на збережені агрегати, логіку виносимо в бібліотеку
+  packages/rankings на TypeScript, залежності - через порти. Схема й запити - в
+  docs/er.md, межі - в docs/architecture.md.
+  Наприкінці перегенеруй дані (тепер з агрегатами), перезніми виміри в
+  perf/after/ на тих самих даних і порівняй з базовою лінією.
+  Питання - в ai/task-5-questions.md, рішення - в ai/task-5-decisions.md.
+  README онови, DEFENSE не пиши, коміти невеликі.
+  У кінці звіт: які критерії чим закриті; таблиця до/після по сценаріях; як
+  виглядає контракт бібліотеки (порти й фабрика); де відійшов від документів;
+  відкриті питання.
+
+● Почну з ознайомлення з репозиторієм, ADR 0026–0031 і docs/er.md.
+
+  Read 2 files, ran 3 shell commands (ctrl+o to expand)
+
+● Тепер код: модулі reviews, rankings, shared, app.js, міграції.
+
+  Ran 6 shell commands · 1 failed (ctrl+o to expand)
+
+● Я читаю код і документи; суперечність у docs/er.md (CHECK ratings > 0 проти
+  видалення рядків з 0) запишу в питання, далі — генератор даних і тести.
+  · summary
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Тепер ставлю залежності з ADR 0031 (TypeScript 6.0.3, typescript-eslint
+  8.72.2) і вмикаю workspaces.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Створюю каркас пакета й підключаю workspaces.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Поки ставляться пакети, перевірю, як SQLite поводиться з CHECK при upsert —
+  від цього залежить SQL сховища.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Background command "Scaffold package, enable workspaces, install TS deps"
+  completed (exit code 0)
+
+● CHECK у SQLite не дає передати від'ємну дельту в одному upsert, тож сховище
+  спершу видалятиме порожні рядки, потім оновлюватиме наявні й вставлятиме нові.
+  Записую це як питання та перевіряю результат npm install. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Залежності стали. Пишу бібліотеку: контракт (порти, фабрика) і правила
+  агрегатів.
+
+● Write(packages\rankings\src\contract.ts)
+  ⎿  Wrote 115 lines to packages\rankings\src\contract.ts
+       1 // Контракт бібліотеки rankings (ADR 0030): дані, порти й фабрик
+         а.
+       2 // Усі порти синхронні: оновлення агрегатів виконується всередин
+         і транзакції `reviews`.
+       3 // Оцінки - цілі півоцінки 2-20 (ADR 0010); перетворення шкали -
+          справа застосунку.
+       4
+       5 /** Копія полів тайтлу, яку зберігає таблиця агрегатів (ADR 0009
+         , 0029). */
+       6 export interface Title {
+     … +109 lines (ctrl+o to expand)
+
+● Write(packages\rankings\src\changes.ts)
+  ⎿  Wrote 78 lines to packages\rankings\src\changes.ts
+       1 // Правила зміни агрегатів (ADR 0028, 0029): як зміна опублікова
+         ного рев'ю змінює суму
+       2 // й кількість оцінок кожного аспекту.
+       3 import type {
+       4   AggregateChange,
+       5   PublishedReview,
+       6   Title,
+       7 } from "./contract.ts";
+       8
+       9 const MIN_SCORE = 2;
+     … +69 lines (ctrl+o to expand)
+
+● Write(packages\rankings\src\rankings.ts)
+  ⎿  Wrote 49 lines to packages\rankings\src\rankings.ts
+      1 // Фабрика бібліотеки (ADR 0030): сховище й довідник аспектів - п
+        араметрами.
+      2 import { reviewChanges } from "./changes.ts";
+      3 import type {
+      4   PageRequest,
+      5   PublishedReview,
+      6   RankingPage,
+      7   Rankings,
+      8   RankingsDeps,
+      9 } from "./contract.ts";
+     … +40 lines (ctrl+o to expand)
+
+● Write(packages\rankings\src\index.ts)
+  ⎿  Added 19 lines, removed 1 line
+       1 -export {};                                                     
+       1 +// Єдиний вхід бібліотеки @reviews-journal/rankings (ADR 0029-0
+         +031): контракт і фабрика.                                      
+       2 +// Бібліотека не імпортує нічого, крім власних файлів.         
+       3 +export type {                                                  
+       4 +  AggregateChange,                                             
+       5 +  AggregateRow,                                                
+       6 +  AggregateStore,                                              
+       7 +  Aspect,                                                      
+       8 +  AspectCatalog,                                               
+       9 +  AspectScore,                                                 
+      10 +  PageRequest,                                                 
+      11 +  PublishedReview,                                             
+      12 +  RankingItem,                                                 
+      13 +  RankingPage,                                                 
+      14 +  Rankings,                                                    
+      15 +  RankingsDeps,                                                
+      16 +  Title,                                                       
+      17 +} from "./contract.ts";                                        
+      18 +export { nameKey, reviewChanges } from "./changes.ts";         
+      19 +export { createRankings, DEFAULT_LIMIT, MAX_LIMIT } from "./ran
+         +kings.ts";                                                     
+
+● Тепер сховище в пам'яті (типізоване портом), тести типів і unit-тести
+  бібліотеки.
+
+● Write(packages\rankings\test\memory-store.ts)
+  ⎿  Wrote 95 lines to packages\rankings\test\memory-store.ts
+       1 // Сховище агрегатів у пам'яті для тестів бібліотеки (Т43): той
+         самий порт, що й SQL-сховище
+       2 // застосунку, без БД. `rows()` - для перевірок; порту воно не н
+         алежить.
+       3 import type {
+       4   AggregateChange,
+       5   AggregateRow,
+       6   AggregateStore,
+       7   Title,
+       8 } from "../src/index.ts";
+     … +87 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The contract.ts replacement didn't match (likely the CRLF/line wrap); I'll
+  edit it directly.
+
+● Update(packages\rankings\src\contract.ts)
+  ⎿  Couldn't edit file
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Зміна вже застосована. Далі tsconfig бібліотеки, тест типів і unit-тести.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● UTF-8 побайтово впорядковується так само, як за кодовими точками, тож
+  TextEncoder не потрібен.
+
+  Ran 1 shell command (ctrl+o to expand)
+● Тепер unit-тести бібліотеки (JS, через публічний вхід пакета, сховище в
+  пам'яті).
+
+● Write(packages\rankings\test\rankings.test.js)
+  ⎿  Wrote 286 lines to packages\rankings\test\rankings.test.js
+       1 // Т43: бібліотека rankings тестується без БД і без застосунку:
+         сховище - у пам'яті.
+       2 // Правила агрегатів (ADR 0028, 0029) і сторінка списку через пу
+         блічний вхід пакета.
+       3 import assert from "node:assert/strict";
+       4 import { describe, test } from "node:test";
+       5 import {
+       6   createRankings,
+       7   DEFAULT_LIMIT,
+       8   MAX_LIMIT,
+     … +278 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Бібліотеку доведено до 100% покриття гілок. Далі налаштовую ESLint: парсер для
+  .ts, межі пакета та нові межі модулів, щоб rankings більше не залежав від
+  reviews. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Перевіряю, що правило справді ловить порушення (DoD п. 9):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Правила ловлять усе. Форматування і перші коміти:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Далі міграції: таблиця, індекс і оновлення даних для наявних рев'ю.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Тепер SQL-сховище модуля rankings з // @ts-check і типом порту:
+
+● Write(src\modules\rankings\repository.js)
+  ⎿  Wrote 126 lines to src\modules\rankings\repository.js
+       1 // @ts-check
+       2 // SQL-сховище агрегатів списку за аспектом: реалізація порту `A
+         ggregateStore` бібліотеки
+       3 // rankings (ADR 0029, 0030). Таблиця `ranking_aggregates` (docs
+         /er.md) належить модулю
+       4 // `rankings`; `tsc` у `npm run build` перевіряє, що сховище від
+         повідає порту (ADR 0031).
+       5 import { sql } from "../shared/index.js";
+       6
+       7 /**
+     … +119 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Тепер reviews переходить на порт у транзакціях публікації, редагування та
+  видалення; далі прибираю старий перерахунок. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер з'єднання в src/app.js:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Збірка й лінт проходять. Запускаю всі тести, щоб побачити, що зламалось:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Усі API-тести зелені, але тести, що перелічують міграції, індекси й оновлення
+  даних, падають, бо документи тепер описують нову таблицю, третій індекс і файл
+  оновлення. Переглядаю деталі цих падінь. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ці тести оновлюю під новий третій індекс, другу міграцію та файл оновлення
+  даних, бо їхні результати очікувано змінилися через ці зміни. · summary
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Тепер e2e (startup, journey):
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Агрегати вже працюють, і всі старі API-тести зелені. Тепер додаю перевірку
+  типів (tsc) у npm run build і роблю коміти.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Відновлено; tsc ловить неправильну реалізацію порту. Додаю tsc до
+  scripts/build.js:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Тепер інтеграційні тести Т37–Т40; починаю з Т37, який перевіряє випадкові
+  операції через сервіс reviews і порівнює результат із перерахунком за
+  docs/er.md. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(test\integration\rankings-setup.js)
+  ⎿  Wrote 169 lines to test\integration\rankings-setup.js
+       1 // Спільне для тестів агрегатів списку за аспектом (Т37–Т40): за
+         стосунок без HTTP, зібраний
+       2 // як у src/app.js (ADR 0030), і перерахунок списку за старим за
+         питом з docs/er.md — еталон.
+       3 import { createRankings } from "@reviews-journal/rankings";
+       4 import {
+       5   createCatalogRepository,
+       6   createCatalogService,
+       7   createFakeSource,
+       8 } from "../../src/modules/catalog/index.js";
+     … +161 lines (ctrl+o to expand)
+
+● Write(test\integration\rankings-aggregates.test.js)
+  ⎿  Wrote 138 lines to test\integration\rankings-aggregates.test.js
+       1 // Т37: агрегати списку за аспектом не розходяться з рев'ю. Випа
+         дкові операції з фіксованим
+       2 // зерном через сервіс `reviews` (чернетка, публікація, редагува
+         ння загальної оцінки й оцінок
+       3 // аспектів, прибраний аспект, видалення); після кожної список з
+          агрегатів порівнюється
+       4 // з перерахунком за старим запитом з docs/er.md — і склад, і по
+         рядок, і середня.
+       5 import assert from "node:assert/strict";
+       6 import { test } from "node:test";
+     … +132 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Пройшов з першого разу — перевірю, що тест справді ловить помилки: внесу по
+  черзі три навмисні дефекти.
+  Ran 1 shell command (ctrl+o to expand)
+
+● Усі три дефекти ловляться. Тепер Т38 — порт, що кидає помилку:
+
+● Write(test\integration\rankings-atomicity.test.js)
+  ⎿  Wrote 98 lines to test\integration\rankings-atomicity.test.js
+       1 // Т38: якщо агрегати оновити не вдалося, рев'ю теж не змінюєтьс
+         я (ADR 0028, 0030).
+       2 // Замість бібліотеки репозиторію `reviews` підставлено порт, що
+          кидає помилку; після спроби
+       3 // публікації, редагування й видалення таблиці рев'ю, аспектів і
+          агрегатів — такі самі, як були.
+       4 import assert from "node:assert/strict";
+       5 import { test } from "node:test";
+       6 import {
+       7   createReviewsRepository,
+     … +91 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Перевірка чутливості: прибираю транзакцію з публікації.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Т38 теж чутливий. Тепер Т39 — БД зі старою схемою й рев'ю, старт:
+
+● Write(test\integration\rankings-backfill.test.js)
+  ⎿  Wrote 174 lines to test\integration\rankings-backfill.test.js
+       1 // Т39: якщо в БД уже є рев'ю, агрегати списку за аспектом запов
+         нює оновлення даних після
+       2 // старту (ADR 0026, 0028). БД зі старою схемою (лише 0001-init.
+         sql) і рев'ю → усі кроки старту,
+       3 // як у src/server.js → списки через API збігаються з перерахунк
+         ом за запитом з docs/er.md.
+       4 import assert from "node:assert/strict";
+       5 import { readFileSync } from "node:fs";
+       6 import { describe, test } from "node:test";
+       7 import { buildApp } from "../../src/app.js";
+     … +167 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Агрегати порожні — отже, файл оновлення даних упав мовчки (тихий логер).
+  Перевірю напряму:
+
+  Ran 6 shell commands · 1 failed (ctrl+o to expand)
+
+● Розбіжність, мабуть, у моєму порівнянні через округлення, а не в коді.
+  Перевіряю середнє тією ж функцією averageFromHalfPoints. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Т39 зелений. Тепер Т40 — плани запитів списку:
+
+● Write(test\integration\rankings-plan.test.js)
+  ⎿  Wrote 80 lines to test\integration\rankings-plan.test.js
+       1 // Т40: список за аспектом і `total` не перебирають оцінки. Запи
+         ти, які застосунок справді
+       2 // виконує на `GET /api/rankings/:aspect`, перехоплюються; у пла
+         ні кожного (`EXPLAIN QUERY PLAN`)
+       3 // лише пошук за індексом `ranking_aggregates` — без SCAN і без
+         TEMP B-TREE (docs/er.md, ADR 0028).
+       4 // Якщо хтось поверне перерахунок з оцінок, у запитах з'явиться
+         review_aspects, і тест упаде.
+       5 import assert from "node:assert/strict";
+       6 import { test } from "node:test";
+     … +74 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Для COUNT SQLite бере вужчий індекс первинного ключа, тож запит іде через
+  ranking_aggregates, але сторінку мушу тягнути через ranking_aggregates_order,
+  бо docs/er.md вказує саме його; розбіжність запишу. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Перевірка чутливості Т40 — без індексу списку тест має впасти:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер доповнюю test/scripts/load-data.test.js (Т39 для згенерованої БД):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер тести бібліотеки входять у test:unit і в загальне покриття npm test
+  (Т43). Запускаю повний npm test:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Усі тести зелені: 219 пройшли, test/api не змінювався, а файли
+  packages/rankings/ є у звіті покриття. Далі додам перевірку обов'язкового
+  порту і зроблю коміт. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер образ (Т44): Dockerfile і .dockerignore мають включити packages/, інакше
+  npm ci не знайде workspace.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Docker-демон не запущений. Спробую запустити Docker Desktop, щоб перевірити
+  збірку образу локально:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Поки Docker стартує, роблю npm run perf:compare (Т45). Дивлюся формат звіту
+  базової лінії:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Пишу scripts/perf/compare.js (npm run perf:compare):
+
+● Write(scripts\perf\compare.js)
+  ⎿  Wrote 192 lines to scripts\perf\compare.js
+       1 // `npm run perf:compare` (spec, Т45; ADR 0028): таблиця до/післ
+         я за звітами `npm run load`
+       2 // у perf/baseline/ і perf/after/ по всіх сценаріях і PASS/FAIL
+         для двох порогів ADR 0028:
+       3 // у Н4 p99 списку за аспектом не більше 50 мс; Н1 тримає не мен
+         ше 150 запитів/с.
+       4 // Пише perf/after/compare.md; код виходу 1, якщо поріг не викон
+         ано чи звіти не порівнянні.
+       5 import { readFileSync, writeFileSync } from "node:fs";
+       6 import path from "node:path";
+     … +186 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Docker піднявся. Збираю образ і перевіряю, що в ньому список за аспектом
+  відповідає:
+  Ran 1 shell command (ctrl+o to expand)
+
+● Образ зібрався, але сервер не відповів за 4 с. Дивлюся лог контейнера:
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Відомий нюанс Git Bash (README): потрібен MSYS_NO_PATHCONV=1. Повторюю:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Образ працює: стейджоподібний старт пройшов, GET /api/rankings/plot повертає
+  200, а Node виконує .ts у контейнері без попереджень. Далі перегенерую дані
+  виміру з агрегатами. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Генерація тепер займає ~195 с замість ~39 с, бо кожна з 180 000 публікацій
+  оновлює агрегати. Далі перевірю, чи решта даних збігається з базовою лінією:
+  контрольна сума має бути f246b2… без нової таблиці. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Решта даних збігається з базовою лінією, а робоча копія чиста. Зараз запускаю
+  всі три виміри у фоні, приблизно на 20 хвилин навантаження, а потім перейду до
+  профілю й планів. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Поки триває вимір, робочу копію не чіпаю; чернетки ai/ і README пишу в
+  scratchpad, зараз читаю README. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Поки триває вимір, пишу чернетки ai/task-5-questions.md і
+  ai/task-5-decisions.md у scratchpad (у робочу копію — після виміру).
+
+  Made 2 scratchpad edits +76 (ctrl+o to expand)
+
+● Чернетки готові. Поки вимір триває — перегляну свій диф reviews-репозиторію
+  (лише читання):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Диф виглядає як задумано. Чекаю завершення виміру.
+
+  Read 1 file (ctrl+o to expand)
+
+● Вимір іде (Н1, повтор 3 з 5; повний прогін ~20–25 хв, потім профіль і плани).
+  Продовжу, щойно фонове завдання завершиться.
+
+● Background command "Run load, profile and explain into perf/after" completed
+  (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Н1 дає 322,7 запиту/с, тож поріг 150 пройдено, але p99 у Н4 — 76,8 мс проти
+  порогу 50 мс, тому це FAIL. Оскільки p50 ≈ 47,7 мс вказує на ~4,7 мс
+  серверного часу на запит, замість очікуваних ~0,5 мс, я перевіряю план і
+  профіль. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Причина в explain.md: обидва запити списку займають близько 1,9 мс, тож план
+  правильний. Підозрюю OFFSET і COUNT(*) по ~14 000 записах і перевірю це на
+  копії БД. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Чисті SQLite-запити швидкі: сторінка за 0,03–0,6 мс, COUNT за 0,56 мс.
+  Порожній прохід оновлення на старті, однак, тримає сервер ~6,1 с, тож
+  переглядаю ресурси по повторах. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Запит списку бере 3–4,6 мс CPU, майже половина з яких — системний час, тоді як
+  сторінка тайтлу коштує ~1,8 мс. Ймовірна причина — випадкові проходи по
+  індексу, що не вміщаються в кеш SQLite, тож кожна сторінка йде через системний
+  виклик; перевіряю це на копії. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Гіпотеза підтвердилась на копії БД: з більшим кешем і mmap час на запит падає
+  з 4,27 до приблизно 1,9 мс, але FAIL лишається, бо рішення про зміну прагм чи
+  лічильника на аспект я приймати не буду, а виношу його вам у питання. Далі я
+  комічу виміри. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер ai/task-5-questions.md (питання 9–13, включно з FAIL порогу) і
+  ai/task-5-decisions.md:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Тепер README: статус, перевірки (tsc), тести, виміри (perf/after,
+  perf:compare, час генерації), образ.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Фінальна перевірка всього конвеєра на останньому коміті:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Частину Б зроблено: 11 комітів у feature/task-5-performance, нічого не
+  запушено. Lint, format, build і npm test зелені (223 тести, покриття гілок
+  98,3%; у бібліотеки й taste — 100%), npm audit --omit=dev без вразливостей,
+  test/api не змінено.
+
+  Головне: поріг p99 списку в Н4 не виконано — 76,8 мс при порозі 50 мс. Причину
+  знайшов, але для виправлення потрібне нове рішення, тож нічого не міняв
+  (питання 13).
+
+  Які критерії чим закриті
+
+  Критерій: Т36
+  Чим закрито: npm test; git diff --diff-filter=M main -- test/api порожній
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т37
+  Чим закрито: rankings-aggregates.test.js
+    (test/integration/rankings-aggregates.test.js): 400 випадкових операцій
+    через сервіс reviews
+  Стан: ✅ ловить усі 3 навмисні дефекти, які я вносив
+  ────────────────────────────────────────
+  Критерій: Т38
+  Чим закрито: rankings-atomicity.test.js
+    (test/integration/rankings-atomicity.test.js): порт, що кидає помилку
+  Стан: ✅ падає, якщо прибрати транзакцію
+  ────────────────────────────────────────
+  Критерій: Т39
+  Чим закрито: rankings-backfill.test.js
+    (test/integration/rankings-backfill.test.js) і load-data.test.js
+    (test/scripts/load-data.test.js)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т40
+  Чим закрито: rankings-plan.test.js (test/integration/rankings-plan.test.js):
+    плани запитів, які застосунок справді виконує
+  Стан: ✅ падає без індексу
+  ────────────────────────────────────────
+  Критерій: Т41
+  Чим закрито: npm run lint (межі пакета) і npm run build (tsc)
+  Стан: ✅ правило показово ловить node:, src/, fastify і шлях ./sub/../..
+  ────────────────────────────────────────
+  Критерій: Т42
+  Чим закрито: npm run build; contract.types.ts
+    (packages/rankings/test/contract.types.ts) з // @ts-expect-error
+  Стан: ✅ сховище з неправильним полем валить tsc
+  ────────────────────────────────────────
+  Критерій: Т43
+  Чим закрито: npm run test:unit (без БД, поріг 100%); packages/rankings/ у
+    звіті покриття
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т44
+  Чим закрито: Локально: docker build, docker run → GET /api/rankings/plot 200
+  Стан: ⏳ стейдж можна перевірити лише після мерджу
+  ────────────────────────────────────────
+  Критерій: Т45
+  Чим закрито: npm run perf:compare → perf/after/compare.md
+  Стан: ⚠️ Н1 PASS, p99 списку FAIL
+
+  До/після (медіани; машина й дані ті самі)
+
+  Контрольна сума даних без нової таблиці ranking_aggregates збігається з
+  базовою лінією: f246b28f….
+
+  ┌──────────────────────┬──────────────┬────────────────┬─────────────────┐
+  │       Сценарій       │  Запитів/с   │      p50       │       p99       │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н1 read, усього      │ 6,1 → 322,7  │ 3,34 с → 69 мс │ 6,11 с → 109 мс │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н2 author, усього    │ 224,0 →      │ 26 → 33 мс     │ 191 → 241 мс    │
+  │                      │ 179,8        │                │                 │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н3 mixed, усього     │ 7,9 → 241,8  │ 3,40 с → 112   │ 9,52 с → 323 мс │
+  │                      │              │ мс             │                 │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н4 список за         │ 1,3 → 211,7  │ 4,76 с → 48 мс │ 11,1 с → 76,8   │
+  │ аспектом             │              │                │ мс              │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н4 редагування рев'ю │ 790 → 541    │ 12 → 17 мс     │ 24 → 56 мс      │
+  ├──────────────────────┼──────────────┼────────────────┼─────────────────┤
+  │ Н4 сторінка тайтлу   │ 531 → 559    │ 18,5 → 17,5 мс │ 28 → 30 мс      │
+  └──────────────────────┴──────────────┴────────────────┴─────────────────┘
+
+  Запис став дорожчим, і це очікувано: редагування тепер читає стан рев'ю до
+  зміни й оновлює агрегати.
+
+  Чому список повільніший, ніж обіцяла ADR 0028: план правильний, лише пошук за
+  індексом. Але сторінка з випадковим зсувом (OFFSET) і COUNT(*) проходять
+  тисячі записів індексу. Індекс не вміщається в типовий кеш сторінок SQLite (~2
+  МБ), тож кожна сторінка індексу читається системним викликом. Перевірив на
+  копії даних виміру:
+
+  ┌──────────────┬─────────────┬─────────────────────┐
+  │ Налаштування │ мс на запит │ з них системний час │
+  ├──────────────┼─────────────┼─────────────────────┤
+  │ типовий кеш  │ 4,27        │ 1,99                │
+  ├──────────────┼─────────────┼─────────────────────┤
+  │ кеш 64 МБ    │ 1,94        │ 0,09                │
+  └──────────────┴─────────────┴─────────────────────┘
+
+  Оцінка ~0,5 мс в ADR 0028 відповідає лише першим сторінкам з теплим кешем.
+
+  Контракт бібліотеки
+
+  - Фабрика: createRankings({ store, aspects }) повертає два методи:
+    - list(aspectKey, { limit, offset }) — сторінка списку або null, якщо
+      аспекту немає;
+    - applyReviewChange(before, after) — опубліковане рев'ю було before, стало
+      after; null означає, що рев'ю не опубліковане або його немає.
+  - Порт AggregateStore (усе синхронне):
+    - page(aspect, limit, offset) — рядки агрегатів у порядку списку;
+    - count(aspect) — скільки тайтлів має оцінки;
+    - apply(changes) — додає зміни; пару, у якої лишилось 0 оцінок, видаляє.
+  - Порт AspectCatalog: get(key) повертає аспект або null.
+  - З'єднання: у src/app.js сховищем стає rankings/repository.js
+    (src/modules/rankings/repository.js) (// @ts-check), довідником —
+    репозиторій reviews. Сам reviews отримує лише applyReviewChange параметром
+    фабрики, тож rankings і reviews один одного не імпортують.
+
+  Де відійшов від документів
+
+  - apply — один метод замість двох операцій з ADR 0030 («зміна» і «видалення»).
+    SQLite перевіряє CHECK (ratings > 0) ще до DO UPDATE, тож схема «один
+    upsert, потім видалити рядки з 0» з docs/er.md не працює. Тому сховище
+    робить видалення, потім оновлення, потім вставку — лише ті кроки, що
+    потрібні. У найгіршому випадку редагування робить 4 запити замість «до 3».
+  - Маршрут списку лишився в pages, хоча docs/architecture.md приписує маршрути
+    модулю rankings.
+  - COUNT іде за індексом первинного ключа, а не за ranking_aggregates_order.
+    Т40 це дозволяє: там вимагається лише пошук за індексом таблиці.
+  - Оновлення даних після старту не лише вставляє, а й виправляє пари, у яких
+    сума чи кількість не збігаються з перерахунком. Так воно залишається
+    повторюваним без шкоди і лагодить пари, які встиг змінити сервер, поки
+    оновлення ще йшло. Ціна — ~6 с порожнього проходу на кожному старті на БД
+    виміру.
+  - npm run load:data тепер триває ~195 с замість ~39 с: публікації йдуть через
+    бібліотеку, як у застосунку.
+  - Змінено кілька тестів поза test/api: очікування кількості міграцій і
+    індексів в integration- і e2e-тестах.
+
+  Відкриті питання (ai/task-5-questions.md)
+
+  - 9. Схема з CHECK і «upsert, потім видалення» несумісні: прийняти мій варіант
+    чи змінити схему?
+  - 10. Маршрут списку: перенести в rankings чи прибрати «маршрути» з опису
+    модуля?
+  - 11. Виправити в docs/er.md речення про індекс для total чи примусово вказати
+    ranking_aggregates_order?
+  - 12. Таблиця ranking_aggregates у docs/er.md стоїть під коментарем -- reviews
+    і має зовнішні ключі на таблиці reviews: лише поправити коментар чи
+    прибрати й ключі?
+  - 13 (головне). Що робити з FAIL порогу: більший кеш або mmap у прагмах
+    з'єднання; зберігати кількість тайтлів на аспект замість COUNT; обидва; або
+    переглянути поріг. Після рішення треба знову зняти perf/after/.
+
+> Подивився звіт, вхід оновив (два останні коміти), відповіді на 9–13 там.
+  Кеш сторінок 64 МБ - так. Кількість на аспект поки не зберігаємо, поріг не
+  міняємо.
+  Заповнення агрегатів переробив: зараз воно на кожному старті перераховує все
+  (~6 с синхронно вже після того, як сервер приймає запити), тобто важкий запит
+  повернувся на старт. Тепер заповнення один раз у міграції, що створює
+  таблицю, див. ADR 0028 і Т39.
+  Після цього перезніми perf/after/ і perf:compare. Звіт як минулого разу.
+  Ran 1 shell command (ctrl+o to expand)
+
+● Переглянувши обидва коміти, переношу заповнення в міграцію 0002, яка ще не в
+  main, прибираю файл оновлення даних і переписую тест Т39, а потім перезніму
+  виміри. · summary
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Зараз переписую тест Т39 під новий критерій: заповнення вже відбувається на
+  кроці міграцій структури, тож другий старт нічого не виконує. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Причину правила про пропуск зміни без нової оцінки для відсутньої пари в порту
+  тримали заповнення після старту, якого вже немає, тож оновлюю обґрунтування.
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Повний прогін тестів перед комітом:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Код готовий і закомічений, робоча копія чиста. Перегенеровую дані й перезнімаю
+  perf/after/ у фоні (~30 хв):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Вимір іде (генерація даних ~3,5 хв, потім Н1–Н4, профіль і плани). Поки він
+  триває, робочу копію не чіпаю. Після завершення: perf:compare, коміт звітів,
+  оновлення ai/ і README, звіт.
+
+● Background command "Regenerate data and retake perf/after measurements"
+  completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Обидва пороги виконано. p99 списку 47,9 мс близько до межі, тож дивлюся розкид
+  повторів:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Усі три повтори в межах порогу: p99 47,6 / 47,9 / 49,6 мс. Запас малий, це
+  зазначу. Комічу звіти:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Питання 9–13 переходять у «Вирішено» з відповідями, і далі оновлюю розділи про
+  заповнення й вимір у рішеннях в ai/. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Мій скрипт відрізав розділи після «Заповнення» — відновлюю з HEAD і роблю
+  заміну правильно:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Файл відновлено з HEAD без втрат, але тимчасову копію нового розділу через
+  /tmp втрачено, тож переписую розділ через файл у scratchpad. · summary
+
+  Made 1 scratchpad edit +8, ran 4 shell commands (ctrl+o to expand)
+
+● Тепер README: статус, кеш сторінок, порядок старту, час генерації.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Фінальна перевірка всього конвеєра:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер обидва пороги виконано: p99 списку в Н4 — 47,9 мс при порозі 50 мс, Н1 —
+  328,1 запиту/с при порозі 150. Запас по p99 малий: три повтори дали 47,6,
+  47,9 і 49,6 мс.
+
+  Що зробив за твоїми рішеннями:
+  - Кеш 64 МБ: PRAGMA cache_size = -65536 на кожному з'єднанні в openDatabase, і
+    перевірка в тесті прагм.
+  - Заповнення агрегатів: тепер один раз у міграції 0002, яка створює таблицю,
+    ще до того, як сервер приймає запити. Файл оновлення даних, що перераховував
+    усе на кожному старті, прибрав.
+  - Виміри: дані перегенеровано, perf/after/ знято заново, perf:compare
+    переписав compare.md.
+
+  Lint, format, build і npm test зелені (223 тести, покриття гілок 98,3%),
+  test/api не змінено. Додалося 6 комітів у feature/task-5-performance; нічого
+  не запушено.
+
+  Які критерії чим закриті
+
+  Критерій: Т36
+  Чим закрито: npm test; git diff --diff-filter=M main -- test/api порожній
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т37
+  Чим закрито: rankings-aggregates.test.js
+    (test/integration/rankings-aggregates.test.js)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т38
+  Чим закрито: rankings-atomicity.test.js
+    (test/integration/rankings-atomicity.test.js)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т39
+  Чим закрито: rankings-backfill.test.js
+    (test/integration/rankings-backfill.test.js) переписано під новий текст:
+    агрегати заповнені вже після міграцій структури, другий старт не виконує
+    жодної міграції чи оновлення даних і нічого не змінює; плюс
+    load-data.test.js (test/scripts/load-data.test.js)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т40
+  Чим закрито: rankings-plan.test.js (test/integration/rankings-plan.test.js)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т41, Т42
+  Чим закрито: npm run lint, npm run build (tsc, тести типів з
+    @ts-expect-error)
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т43
+  Чим закрито: npm run test:unit; packages/rankings/ у звіті покриття
+  Стан: ✅
+  ────────────────────────────────────────
+  Критерій: Т44
+  Чим закрито: локально docker build і docker run → 200 (перевіряв у минулому
+    раунді)
+  Стан: ⏳ стейдж — після мерджу; образ після цих змін заново не збирав
+  ────────────────────────────────────────
+  Критерій: Т45
+  Чим закрито: npm run perf:compare → perf/after/compare.md, обидва PASS, код
+    виходу 0
+  Стан: ✅
+
+  До/після (медіани; машина й дані ті самі)
+
+  ┌──────────────────────┬──────────────┬───────────────┬─────────────────┐
+  │       Сценарій       │  Запитів/с   │      p50      │       p99       │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н1 read, усього      │ 6,1 → 328,1  │ 3,34 с → 59   │ 6,11 с → 105 мс │
+  │                      │              │ мс            │                 │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н2 author, усього    │ 224,0 →      │ 26 → 30 мс    │ 191 → 213 мс    │
+  │                      │ 198,4        │               │                 │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н3 mixed, усього     │ 7,9 → 329,6  │ 3,40 с → 81   │ 9,52 с → 270 мс │
+  │                      │              │ мс            │                 │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н4 список за         │ 1,3 → 372,5  │ 4,76 с → 26   │ 11,1 с → 47,9   │
+  │ аспектом             │              │ мс            │ мс              │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н4 редагування рев'ю │ 790 → 604    │ 12 → 14 мс    │ 24 → 60 мс      │
+  ├──────────────────────┼──────────────┼───────────────┼─────────────────┤
+  │ Н4 сторінка тайтлу   │ 531 → 708    │ 18,5 → 13,4   │ 28 → 29 мс      │
+  │                      │              │ мс            │                 │
+  └──────────────────────┴──────────────┴───────────────┴─────────────────┘
+
+  Порівняно з першим прогоном частини Б кеш дав очікуване:
+  - CPU на запит списку: 2,4–2,6 мс замість 3,0–4,6 мс.
+  - Системний час: ~11% замість ~46%.
+  - Пам'ять сервера: до ~146 МБ.
+  - Генерація даних: ~103 с замість ~195 с.
+
+  Контракт бібліотеки
+
+  Не змінювався:
+  - Фабрика: createRankings({ store, aspects }) повертає list(aspectKey, {
+    limit, offset }) (сторінка або null) і applyReviewChange(before, after).
+  - AggregateStore: page, count, apply(changes).
+  - AspectCatalog: get(key) повертає аспект або null.
+
+  Усе синхронне. З'єднує це src/app.js; reviews отримує лише applyReviewChange.
+
+  Де відійшов від документів
+
+  - Змінив міграцію 0002, а не додав нову. Вона ще не в main, а стейдж стартує з
+    порожньою БД, тож застосованих копій ніде немає. Рішення записано в
+    ai/task-5-decisions.md.
+  - Правило порту «від'ємну зміну для пари без рядка пропускати» лишив, а
+    обґрунтування оновив. Раніше такий рядок міг бути ще не заповненим. Тепер це
+    означає, що агрегати вже розійшлися з рев'ю: наприклад, рев'ю змінила стара
+    версія застосунку на тому самому файлі БД під час деплою. Таку розбіжність
+    автоматично ніщо не виправляє.
+  - Тест Т27 «оновлень даних у репозиторії поки немає» повернув як був, бо папка
+    migrations/data/ знову порожня.
+
+  Відкриті питання
+
+  Питання 9–13 перенесено у «Вирішено» з твоїми відповідями, нових немає.
+
+  Варто мати на увазі запас по p99 списку: найгірший повтор дав 49,6 мс, тож на
+  іншій машині чи з фоновим навантаженням поріг може не втриматися. Якщо це
+  стане проблемою, наступний крок — зберігати кількість тайтлів на аспект: COUNT
+  досі займає ~0,9 мс медіанно на запит.
