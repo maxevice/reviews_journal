@@ -1,0 +1,1142 @@
+
+> <ide_opened_file>The user opened the file
+  c:\універ\nodejs\project\reviews_journal\spec.md in the IDE. This may or may
+  not be related to the current task.</ide_opened_file>
+
+> Завдання 4 - CI/CD, за spec.md (Т18–Т20, Т24–Т27) і ADR 0023–0026. Т21–Т23 і
+  Т28 - налаштування GitHub і Render, їх роблю сам, тобі нічого там не чіпати й
+  нічого не пушити.
+  Індекси з migrations/0001-init.sql переносяться в окремий крок - це виняток,
+  описаний в ADR 0026, інші застосовані міграції не редагуй.
+  Питання й суперечності записуй в ai/task-4-questions.md, рішення, яких немає
+  в документах, - в ai/task-4-decisions.md. README онови, DEFENSE не пиши,
+  коміти невеликі.
+  У кінці звіт: які критерії чим закриті й чи все проходить локально; чи
+  вдалося зібрати образ docker build і запустити контейнер; назва job CI для
+  правил гілки; що мені налаштувати в Render (змінні, health check); де
+  відійшов від документів; відкриті питання.
+
+● Почну з огляду репозиторію та ADR 0023–0026.
+
+  Ran 9 shell commands (ctrl+o to expand)
+
+● Прочитала ADR 0023–0026, код старту, тести та скрипти. Далі йду до /version,
+  потім індекси й оновлення даних, скрипти перевірок для CI, Dockerfile,
+  workflow і README. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Почну з Т24 — /version.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Нічого не застосувалось (зайвий виклик python) — роблю звичайними правками.
+
+● Update(src\modules\shared\config.js)
+  ⎿  Added 2 lines
+      11    "silent",
+      12  ];
+      13  const DEFAULT_LOG_LEVEL = "info";
+      14 +// SHA для `GET /version`, коли платформа його не передала (лок
+         +ально; docs/api.md).                                           
+      15 +const UNKNOWN_SHA = "unknown";                                 
+      16 
+      17  /**
+      18   * Читає конфігурацію зі змінних середовища.
+
+● Update(src\modules\shared\config.js)
+  ⎿  Added 2 lines
+      20   * `SEED=1` — явний прапорець початкових даних (тестові користу
+          вачі з відомими паролями);
+      21   * за замовчуванням вимкнено (docs/architecture.md).
+      22   * `LOG_LEVEL` — рівень логу, за замовчуванням `info` (ADR 0012
+          ).
+      23 + * `RENDER_GIT_COMMIT` — SHA запущеного коміту, який передає Re
+         +nder; без неї `"unknown"`                                      
+      24 + * (ADR 0025; docs/api.md).                                    
+      25   */
+      26  export function loadConfig(env = process.env) {
+      27    const dbPath = env.DB_PATH?.trim();
+
+● Update(src\modules\shared\config.js)
+  ⎿  Added 1 line
+      55      host: env.HOST || DEFAULT_HOST,
+      56      seed: seedFlag === "1",
+      57      logLevel,
+      58 +    sha: env.RENDER_GIT_COMMIT?.trim() || UNKNOWN_SHA,         
+      59    };
+      60  }
+
+● Update(src\app.js)
+  ⎿  Added 1 line
+      85   * @param {object} [options.source] адаптер зовнішнього джерела
+           (ADR 0011)
+      86   * @param {{ now(): Date }} [options.clock]
+      87   * @param {boolean} [options.seed] завантажити початкові дані (
+          лише явно й лише в порожню БД)
+      88 + * @param {string} [options.sha] SHA запущеного коміту для `GET
+         + /version` (з конфігурації)                                    
+      89   */
+      90  export function buildApp({
+      91    db,
+
+● Update(src\app.js)
+  ⎿  Added 1 line
+      93    source = createFakeSource(),
+      94    clock = systemClock,
+      95    seed = false,
+      96 +  sha = "unknown",                                             
+      97  } = {}) {
+      98    if (!db) throw new Error("buildApp: db is required");
+      99    const app = Fastify({
+
+● Update(src\app.js)
+  ⎿  Added 1 line
+      142    app.setNotFoundHandler(notFoundHandler);
+      143 
+      144    app.get("/health", async () => ({ status: "ok" }));
+      145 +  app.get("/version", async () => ({ sha }));                 
+      146    app.register(usersRoutes({ service: users, authenticate }));
+      147    app.register(catalogRoutes({ service: catalog, authenticate
+           }));
+      148    app.register(reviewsRoutes({ service: reviews, authenticate
+           }));
+
+● Update(src\server.js)
+  ⎿  Added 1 line
+      18      db: createDb(database),
+      19      logger: { level: config.logLevel },
+      20      seed: config.seed,
+      21 +    sha: config.sha,                                           
+      22    });
+      23    // Міграції — до прийому запитів, зі своїм bp `startup-<uuid>
+          ` (ADR 0012, 0014).
+      24    runInProcessContext("startup", app.log, () => {
+
+● Тести для Т24: новий файл у test/api/, оновлення тесту конфігурації й E2E.
+
+● Write(test\api\version.test.js)
+  ⎿  Wrote 46 lines to test\api\version.test.js
+       1 // Т24 (spec.md; docs/api.md, «Службові адреси»): GET /version →
+          200 {"sha":"<SHA>"};
+       2 // SHA — зі змінної RENDER_GIT_COMMIT (ADR 0025), без неї — "unk
+         nown".
+       3 // Застосунок збирається з конфігурації, як у src/server.js: loa
+         dConfig → buildApp.
+       4 import assert from "node:assert/strict";
+       5 import { describe, test } from "node:test";
+       6 import { buildApp } from "../../src/app.js";
+       7 import { loadConfig } from "../../src/modules/shared/index.js";
+     … +39 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Т24 проходить. Коміт.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер Т26/Т27 — індекси й оновлення даних після старту. Дивлюся, де тести
+  готують БД.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Робочі функції стануть асинхронними, тож тестові хелпери для підготовки БД теж
+  перейдуть на async; зараз я пишу їх у shared/db.js. · summary
+
+● Update(src\modules\shared\db.js)
+  ⎿  Added 5 lines
+      11  const BUSY_TIMEOUT_MS = 5000;
+      12 
+      13  const MIGRATIONS_DIR = new URL("../../../migrations/", import.m
+          eta.url);
+      14 +const INDEXES_DIR = new URL("indexes/", MIGRATIONS_DIR);       
+      15 +const DATA_DIR = new URL("data/", MIGRATIONS_DIR);             
+      16  const MIGRATION_FILE = /^(\d{4})-[a-z0-9-]+\.sql$/;
+      17 +// Оновлення даних виконується пакетами, доки пакет щось змінює
+         +; файл, що й після стількох                                    
+      18 +// пакетів змінює рядки, вважається неідемпотентним — помилка к
+         +року (ADR 0026).                                               
+      19 +const MAX_DATA_BATCHES = 1000;                                 
+      20 
+      21  const FRAGMENT = Symbol("sql");
+      22 
+
+● Update(src\modules\shared\db.js)
+  ⎿  Added 103 lines
+      139    return applied;
+      140  }
+      141 
+      142 +/** `.sql`-файли кроку після старту за зростанням назви; папки
+          + немає — файлів немає. */                                     
+      143 +function readStepFiles(dir) {                                 
+      144 +  let names;                                                  
+      145 +  try {                                                       
+      146 +    names = readdirSync(dir);                                 
+      147 +  } catch (err) {                                             
+      148 +    if (err.code === "ENOENT") return [];                     
+      149 +    throw err;                                                
+      150 +  }                                                           
+      151 +  return names                                                
+      152 +    .filter((name) => MIGRATION_FILE.test(name))              
+      153 +    .sort()                                                   
+      154 +    .map((name) => ({ name, text: readFileSync(new URL(name, d
+          +ir), "utf8") }));                                             
+      155 +}                                                             
+      156 +                                                              
+      157 +/**                                                           
+      158 + * Виконує текст в одній транзакції; повертає кількість змінен
+          +их рядків.                                                    
+      159 + * Синхронно від BEGIN до COMMIT: запит застосунку на тому сам
+          +ому з'єднанні не вклиниться.                                  
+      160 + */                                                           
+      161 +function execInTransaction(db, text) {                        
+      162 +  const before = db.prepare("SELECT total_changes() AS n").get
+          +().n;                                                         
+      163 +  db.exec("BEGIN IMMEDIATE");                                 
+      164 +  try {                                                       
+      165 +    db.exec(text);                                            
+      166 +    const changed = db.prepare("SELECT total_changes() AS n").
+          +get().n - before;                                             
+      167 +    db.exec("COMMIT");                                        
+      168 +    return changed;                                           
+      169 +  } catch (err) {                                             
+      170 +    if (db.isTransaction) db.exec("ROLLBACK");                
+      171 +    throw err;                                                
+      172 +  }                                                           
+      173 +}                                                             
+      174 +                                                              
+      175 +/**                                                           
+      176 + * Крок після старту (ADR 0026): кожен файл — окремо; помилка 
+          +файлу логується й не зупиняє                                  
+      177 + * ні решту файлів, ні сервер. Між файлами черга подій віддаєт
+          +ься запитам.                                                  
+      178 + * @returns {Promise<{ done: string[], failed: string[] }>}   
+      179 + */                                                           
+      180 +async function runStep(step, dir, runFile) {                  
+      181 +  const log = ctx().log;                                      
+      182 +  const result = { done: [], failed: [] };                    
+      183 +  let files;                                                  
+      184 +  try {                                                       
+      185 +    files = readStepFiles(dir);                               
+      186 +  } catch (err) {                                             
+      187 +    log.error({ step, err: err.message }, `${step} step failed
+          +`);                                                           
+      188 +    return result;                                            
+      189 +  }                                                           
+      190 +  for (const file of files) {                                 
+      191 +    await setImmediate();                                     
+      192 +    try {                                                     
+      193 +      await runFile(file);                                    
+      194 +      result.done.push(file.name);                            
+      195 +    } catch (err) {                                           
+      196 +      result.failed.push(file.name);                          
+      197 +      log.error(                                              
+      198 +        { step, migration: file.name, err: err.message },     
+      199 +        `${step} migration failed`,                           
+      200 +      );                                                      
+      201 +    }                                                         
+      202 +  }                                                           
+      203 +  if (result.done.length > 0) {                               
+      204 +    log.info({ step, migrations: result.done }, `${step} migra
+          +tions applied`);                                              
+      205 +  }                                                           
+      206 +  return result;                                              
+      207 +}                                                             
+      208 +                                                              
+      209 +/**                                                           
+      210 + * Індекси з `migrations/indexes/` (ADR 0026): після того як с
+          +ервер почав відповідати,                                      
+      211 + * на кожному старті; файли містять лише `CREATE INDEX IF NOT 
+          +EXISTS`, тож повтор порожній.                                 
+      212 + * Не кидає помилок: збій логується, сервер працює далі.      
+      213 + * @param {DatabaseSync} db                                   
+      214 + * @param {{ dir?: URL | string }} [options] папка з файлами і
+          +ндексів                                                       
+      215 + */                                                           
+      216 +export function buildIndexes(db, { dir = INDEXES_DIR } = {}) {
+      217 +  return runStep("indexes", dir, (file) => execInTransaction(d
+          +b, file.text));                                               
+      218 +}                                                             
+      219 +                                                              
+      220 +/**                                                           
+      221 + * Оновлення даних з `migrations/data/` (ADR 0026): після інде
+          +ксів, на кожному старті.                                      
+      222 + * Кожен файл ідемпотентний і за один прогін змінює невеликий 
+          +пакет рядків; файл                                            
+      223 + * виконується в окремих транзакціях, доки пакет щось змінює, 
+          +а між пакетами черга подій                                    
+      224 + * віддається запитам. Не кидає помилок: збій логується, серве
+          +р працює далі.                                                
+      225 + * @param {DatabaseSync} db                                   
+      226 + * @param {{ dir?: URL | string, maxBatches?: number }} [optio
+          +ns]                                                           
+      227 + */                                                           
+      228 +export function updateData(                                   
+      229 +  db,                                                         
+      230 +  { dir = DATA_DIR, maxBatches = MAX_DATA_BATCHES } = {},     
+      231 +) {                                                           
+      232 +  return runStep("data", dir, async (file) => {               
+      233 +    for (let batch = 1; ; batch += 1) {                       
+      234 +      if (execInTransaction(db, file.text) === 0) return;     
+      235 +      if (batch >= maxBatches) {                              
+      236 +        throw new Error(                                      
+      237 +          `still changing rows after ${maxBatches} batches; is
+          + it idempotent?`,                                             
+      238 +        );                                                    
+      239 +      }                                                       
+      240 +      await setImmediate();                                   
+      241 +    }                                                         
+      242 +  });                                                         
+      243 +}                                                             
+      244 +                                                              
+      245  const SQLITE_BUSY = 5;
+      246  const SQLITE_LOCKED = 6;
+      247 
+
+● Update(src\modules\shared\db.js)
+  ⎿  Added 1 line
+      3  import { readdirSync, readFileSync } from "node:fs";
+      4  import { performance } from "node:perf_hooks";
+      5  import { DatabaseSync } from "node:sqlite";
+      6 +import { setImmediate } from "node:timers/promises";            
+      7  import { ctx } from "./context.js";
+      8  import { ServiceUnavailableError } from "./errors.js";
+      9 
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер server.js: індекси й оновлення даних — після listen, поза блоком, що
+  завершує процес.
+
+● Write(src\server.js)
+  ⎿  Added 17 lines, removed 6 lines
+       1  import { buildApp } from "./app.js";
+       2  import {
+       3 +  buildIndexes,                                                
+       4    createDb,
+       5    ctx,
+       6    loadConfig,
+       7    migrateDatabase,
+       8    openDatabase,
+       9    runInProcessContext,
+      10 +  updateData,                                                  
+      11  } from "./modules/shared/index.js";
+      12 
+      11 -// Точка входу. Будь-яка помилка старту (немає DB_PATH, БД не в
+         -ідкривається,                                                  
+      12 -// SELECT 1 не проходить, міграція падає, схема новіша за код) 
+         -завершує процес                                                
+      13 -// із кодом 1 (docs/architecture.md; ADR 0005, 0014).          
+      13 +// Точка входу. Порядок старту (ADR 0026): міграції структури →
+         + сервер приймає запити →                                       
+      14 +// індекси → оновлення даних. Будь-яка помилка до прийому запит
+         +ів (немає DB_PATH,                                             
+      15 +// БД не відкривається, SELECT 1 не проходить, міграція падає, 
+         +схема новіша за код)                                           
+      16 +// завершує процес із кодом 1 (docs/architecture.md; ADR 0005, 
+         +0014).                                                         
+      17 +let app;                                                       
+      18 +let database;                                                  
+      19  try {
+      20    const config = loadConfig();
+      16 -  const database = openDatabase(config.dbPath);                
+      17 -  const app = buildApp({                                       
+      21 +  database = openDatabase(config.dbPath);                      
+      22 +  app = buildApp({                                             
+      23      db: createDb(database),
+      24      logger: { level: config.logLevel },
+      25      seed: config.seed,
+      26      sha: config.sha,
+      27    });
+      23 -  // Міграції — до прийому запитів, зі своїм bp `startup-<uuid>
+         -` (ADR 0012, 0014).                                            
+      28 +  // Міграції структури — до прийому запитів, зі своїм bp `star
+         +tup-<uuid>` (ADR 0012, 0014).                                  
+      29    runInProcessContext("startup", app.log, () => {
+      30      const applied = migrateDatabase(database);
+      31      if (applied.length > 0) {
+     ...
+      37    console.error(`Startup failed: ${err.message}`);
+      38    process.exit(1);
+      39  }
+      40 +                                                               
+      41 +// Сервер уже відповідає; помилки цих кроків лише логуються (AD
+         +R 0026).                                                       
+      42 +await runInProcessContext("startup", app.log, async () => {    
+      43 +  await buildIndexes(database);                                
+      44 +  await updateData(database);                                  
+      45 +});                                                            
+
+● Хелпери тестів: усі три кроки, як у сервері (ADR 0026, «тести проходять усі
+  три кроки»).
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Усі 172 тести зелені. Додаю лог кількості пакетів (щоб тест бачив «невеликі
+  транзакції»), потім тести Т26/Т27.
+
+● Update(src\modules\shared\db.js)
+  ⎿  Added 8 lines, removed 1 line
+      232  ) {
+      233    return runStep("data", dir, async (file) => {
+      234      for (let batch = 1; ; batch += 1) {
+      235 -      if (execInTransaction(db, file.text) === 0) return;     
+      235 +      if (execInTransaction(db, file.text) === 0) {           
+      236 +        // Пакети, що щось змінили; 0 — дані вже оновлено на п
+          +опередньому старті.                                           
+      237 +        ctx().log.info(                                       
+      238 +          { step: "data", migration: file.name, batches: batch
+          + - 1 },                                                       
+      239 +          "data migration batches",                           
+      240 +        );                                                    
+      241 +        return;                                               
+      242 +      }                                                       
+      243        if (batch >= maxBatches) {
+      244          throw new Error(
+      245            `still changing rows after ${maxBatches} batches; is
+            it idempotent?`,
+
+● Write(test\integration\startup-steps.test.js)
+  ⎿  Wrote 272 lines to test\integration\startup-steps.test.js
+       1 // Кроки змін БД після старту сервера (ADR 0026; docs/architectu
+         re.md): індекси (Т26)
+       2 // і оновлення даних (Т27). Помилка кроку лише логується з конте
+         кстом startup, сервер працює далі.
+       3 // Справжній порядок у src/server.js (спершу відповідає /health,
+          потім індекси) — test/e2e/startup.test.js.
+       4 import assert from "node:assert/strict";
+       5 import { mkdir, writeFile } from "node:fs/promises";
+       6 import path from "node:path";
+       7 import { describe, test } from "node:test";
+     … +265 lines (ctrl+o to expand)
+
+● Тепер E2E: справжній порядок у src/server.js.
+
+● Write(test\e2e\startup.test.js)
+  ⎿  Wrote 107 lines to test\e2e\startup.test.js
+       1 // Порядок старту src/server.js (ADR 0026; docs/architecture.md)
+         : міграції структури →
+       2 // сервер приймає запити → індекси → оновлення даних. Індекс, що
+          не створився (Т26),
+       3 // лише логується: процес не завершується й відповідає далі. Кро
+         ки окремо — test/integration/startup-steps.test.js.
+       4 import assert from "node:assert/strict";
+       5 import { mkdtemp, rm } from "node:fs/promises";
+       6 import { tmpdir } from "node:os";
+       7 import path from "node:path";
+     … +100 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Рядковий шлях до папки ламав new URL(name, dir) — нормалізую шлях у
+  readStepFiles.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тести кроків зелені. Повний прогін з покриттям, лінт, формат, збірка:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Усе зелене (180 тестів, покриття гілок 97,44%). Комічу двома комітами.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Далі — скрипти для CI: заборонені файли по всьому репозиторію й повідомлення
+  кожного коміту діапазону.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Тепер check:commit-msg --range:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Позитивні тести проходять. Негативні перевірю в тимчасовому клоні в
+  scratchpad, щоб не змінювати історію репозиторію. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Обидві перевірки червоніють на порушеннях. Комічу.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер Dockerfile і .dockerignore за ADR 0024.
+
+● Write(Dockerfile)
+  ⎿  Wrote 22 lines to Dockerfile
+       1 # Образ застосунку (ADR 0024). Версія Node — та сама, що в .node
+         -version: міняти разом.
+       2 FROM node:26.13.1-slim
+       3
+       4 WORKDIR /app
+       5
+       6 # Лише залежності виконання; install-скрипти вимкнено, як у .npm
+         rc (ADR 0007).
+       7 COPY package.json package-lock.json ./
+       8 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --forc
+     … +15 lines (ctrl+o to expand)
+
+● Write(.dockerignore)
+  ⎿  Wrote 6 lines to .dockerignore
+      1 # В образ потрапляє лише перелічене в ADR 0024: усе інше виключен
+        о.
+      2 *
+      3 !package.json
+      4 !package-lock.json
+      5 !src/
+      6 !migrations/
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Образ зібрався. Запускаю контейнер і перевіряю /health, /version, лог старту й
+  випадок без DB_PATH.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Git Bash перетворив /app/data/... на Windows-шлях у змінній — повторюю з
+  MSYS_NO_PATHCONV=1.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Контейнер працює: від node, міграції → seed → listen → індекси, /health і
+  /version відповідають; без DB_PATH — код 1. Комічу.
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер workflow: перевірю, яку версію npm постачає Node 26.13.1, бо в CI вона
+  буде саме така, а engine-strict вимагає ≥ 11.10.0. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Write(.github\workflows\ci.yml)
+  ⎿  Wrote 61 lines to .github\workflows\ci.yml
+       1 # CI (ADR 0023; standards/checks.md): ті самі npm-скрипти, що й
+         hooks, на всьому проєкті,
+       2 # плюс npm ci, npm audit і збирання образу. Job `ci` — обов'язко
+         ва перевірка в правилах гілки
+       3 # main; при перейменуванні job правила треба оновити. Прогін на
+         коміті в main — перевірка,
+       4 # на яку чекає Render перед розгортанням (ADR 0025). Секретів БД
+          і кроків SSH тут немає (Т25).
+       5 name: CI
+       6
+     … +55 lines (ctrl+o to expand)
+
+● Комічу workflow і проганяю всі його кроки по черзі в чистому клоні (як на
+  раннері, тільки на Windows).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Усі кроки CI в чистому клоні пройшли, npm audit не знайшов вразливостей. Далі
+  перевіряю переноси рядків у нових файлах. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Код і CI готові. Оновлюю README: статус, змінні, порядок старту, Docker, CI,
+  стейдж.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● README готовий. Пишу ai/task-4-decisions.md і ai/task-4-questions.md.
+
+● Write(ai\task-4-decisions.md)
+  ⎿  Wrote 38 lines to ai\task-4-decisions.md
+      1 # Завдання 4: рішення, яких немає в документах
+      2
+      3 Коротко: що вирішено й чому. Питання й суперечності — у [`task-4-
+        questions.md`](task-4-questions.md).
+      4
+      5 ## `GET /version` (Т24)
+      6
+      7 - `loadConfig` повертає `sha`: `RENDER_GIT_COMMIT` без пробілів п
+        о краях; не задана чи порожня — `"unknown"`. Формат SHA не переві
+        ряється: значення задає платформа, а не користувач.
+     … +31 lines (ctrl+o to expand)
+
+● Write(ai\task-4-questions.md)
+  ⎿  Wrote 37 lines to ai\task-4-questions.md
+      1 # Завдання 4: питання й суперечності в документах
+      2
+      3 Кожен пункт: що не так → що зроблено (найпростіший варіант) → що
+        треба вирішити. Документи (`spec.md`, `docs/`, `adr/`, `standards
+        /`) агент не змінює.
+      4
+      5 ## Відкрито
+      6
+      7 1. **ADR 0026: «поки будується індекс, запис у таблицю чекає» — н
+        асправді чекає весь процес.** `node:sqlite` синхронний: `CREATE I
+     … +31 lines (~3 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Фінальний стан після симуляції CI змінювали лише документи. Прибираю локальні
+  образи, які я зібрав.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Готово. На гілці feature/task-4-cicd 8 комітів, нічого не запушено, у GitHub і
+  Render я нічого не чіпав.
+
+  Критерії і чим вони закриті
+
+  Критерій: Т18
+  Чим закрито: ci.yml (.github/workflows/ci.yml) запускається на pull_request
+    і push у main
+  ────────────────────────────────────────
+  Критерій: Т19
+  Чим закрито: Кроки workflow: npm ci, заборонені файли, повідомлення кожного
+    коміту, форматування, лінт, збірка, docker build, npm test, npm audit
+    --omit=dev --audit-level=high
+  ────────────────────────────────────────
+  Критерій: Т20
+  Чим закрито: Перша перевірка, що впала, робить job червоним. Що нові режими
+    скриптів (check:forbidden -- --all, check:commit-msg -- --range) падають з
+    кодом 1, я перевірив у тимчасовому клоні з .env і комітом «add stuff»
+  ────────────────────────────────────────
+  Критерій: Т24
+  Чим закрито: config.js (src/modules/shared/config.js) читає
+    RENDER_GIT_COMMIT, а без неї віддає "unknown". Тести: новий
+    test/api/version.test.js, тест конфігурації і smoke
+  ────────────────────────────────────────
+  Критерій: Т25
+  Чим закрито: Міграції структури йдуть до listen; E2E перевіряє порядок у
+    лозі. У workflow немає секретів і кроків SSH
+  ────────────────────────────────────────
+  Критерій: Т26
+  Чим закрито: Індекси перенесено з 0001-init.sql у migrations/indexes/ і
+    будуються після старту. Тести: startup-steps.test.js
+    (test/integration/startup-steps.test.js) і E2E startup.test.js
+    (test/e2e/startup.test.js) — індекс, що не створився, пише помилку в лог,
+    а процес працює далі
+  ────────────────────────────────────────
+  Критерій: Т27
+  Чим закрито: migrations/data/ — окремий крок після індексів, повторюється
+    невеликими транзакціями. Тести покривають пакети, відкат файлу з помилкою,
+    ліміт для неідемпотентного файлу і порожню папку. Seed не змінювався
+
+  Що пройшло локально
+
+  - Лінт, форматування, збірка і всі тести пройшли: 180 тестів, покриття гілок
+    97,44% (поріг 96%).
+  - Кроки CI я прогнав по черзі в чистому клоні — усе зелене, npm audit показав
+    0 вразливостей у залежностях застосунку. На раннері GitHub workflow ще не
+    запускався.
+  - Образ зібрався через docker build, контейнер запустився:
+    - процес працює від node;
+    - порядок старту: міграції → seed → listen → індекси;
+    - /health → {"status":"ok"}, /version → переданий SHA, /api/titles/1 → 200;
+    - без DB_PATH контейнер завершується з кодом 1.
+  - Пробні образи я потім видалив.
+
+  Назва job для правил гілки
+
+  ci (workflow «CI»). Цю назву вкажи як обов'язкову перевірку в Rulesets для
+  main. Там же:
+  - заборони прямий push і force push;
+  - не додавай нікого в bypass;
+  - у Settings → General залиш лише merge commit.
+
+  Що налаштувати в Render
+
+  - Сервіс: Web Service з репозиторію, Runtime Docker, гілка main, Dockerfile у
+    корені, тариф Free.
+  - Змінні: DB_PATH=/app/data/reviews.sqlite і SEED=1.
+    - PORT не задавай: Render передає свій, і застосунок його читає.
+    - HOST уже задано в образі.
+    - RENDER_GIT_COMMIT теж не задавай — її передає сам Render.
+  - Health Check Path: /health.
+  - Auto-Deploy: «After CI Checks Pass».
+  - Т28: прибери DB_PATH і запусти деплой. Образ навмисно не задає DB_PATH, тож
+    новий контейнер не стартує, а /version має лишитися на попередньому SHA.
+
+  Де я відійшов від документів або вирішив сам
+
+  Усе записано в ai/task-4-decisions.md. Головне:
+  - Оновлення даних: кожен файл повторюється окремими транзакціями, доки щось
+    змінює, але не більше 1000 разів. Так я витлумачив «невеликими
+    транзакціями».
+  - Файли індексів: по одному індексу на файл, щоб збій одного не скасовував
+    інший.
+  - .npmrc в образ не копіюється, бо його немає в переліку ADR 0024.
+    ignore-scripts передано прапорцем npm ci.
+  - Actions закріплено SHA коміту: checkout v7.0.1, setup-node v7.2.0.
+  - Тестові хелпери стали асинхронними, бо тепер проходять усі три кроки, як
+    сервер.
+  - У 0001-init.sql два CREATE INDEX замінено коментарем із посиланням на ADR
+    0026, більше нічого не змінено.
+
+  Відкриті питання
+
+  Деталі — у ai/task-4-questions.md.
+  1. node:sqlite синхронний, тож поки будується індекс, чекає весь процес,
+     зокрема /health, а не лише запис у таблицю, як пише ADR 0026. Між
+     транзакціями крок віддає чергу запитам.
+  2. Правило для файлів оновлення даних (повтор, ліміт 1000) варто записати в
+     ADR 0026 або docs/er.md.
+  3. checks.md каже, що CI «лише викликає npm run …», а таблиця там же дає npm
+     ci, npm audit і docker build напряму. Я зробив, як у таблиці.
+  4. Заборонені файли перевіряються лише в останньому стані репозиторію. Файл,
+     доданий і видалений усередині PR, потрапить в історію main.
+  5. Чи справді Render передає RENDER_GIT_COMMIT у Docker-контейнер, я
+     перевірити не можу. Подивись /version після першого деплою: якщо там
+     "unknown", потрібне нове рішення.
+  6. Версію Node в .node-version і Dockerfile ніщо не звіряє.
+  7. Т20 і DoD п. 9 потребують твого PR з навмисно зламаною перевіркою, щоб
+     показати червоний ci і неактивну кнопку Merge.
+
+> Відповіді на питання - в останніх комітах ADR 0024, 0026, checks.md і
+  spec.md. Приведи код у відповідність, з тестами. Закриті питання перенеси в
+  «Вирішено». Звіт - що змінено.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Q1, Q2 і Q3 уточнено в ADR 0026 і checks.md, бо код уже так працює; Q4 і Q6
+  закрито змінами коду. Q5 і Q7 лишаються відкритими, і далі я переглядаю
+  поточні скрипти та обмеження тестів. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Оновлюю git-хелпер і check-forbidden на режим --range (файли кожного коміту),
+  --all прибираю — його замінює новий режим.
+
+● Write(scripts\git-staged.js)
+  ⎿  Added 34 lines, removed 11 lines
+       1  import { execFileSync } from "node:child_process";
+       2 
+       3 +const git = (...args) => execFileSync("git", args, { encoding: 
+         +"utf8" });                                                     
+       4 +const nulList = (out) => out.split("\0").filter(Boolean);      
+       5 +                                                               
+       6  /** Шляхи файлів, доданих у коміт (додані, змінені, перейменова
+          ні; без видалених). */
+       7  export function stagedFiles() {
+       5 -  const out = execFileSync(                                    
+       6 -    "git",                                                     
+       7 -    ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "
+         --z"],                                                          
+       8 -    {                                                          
+       9 -      encoding: "utf8",                                        
+      10 -    },                                                         
+       8 +  return nulList(                                              
+       9 +    git("diff", "--cached", "--name-only", "--diff-filter=ACMR"
+         +, "-z"),                                                       
+      10    );
+      12 -  return out.split("\0").filter(Boolean);                      
+      11  }
+      12 
+      15 -/** Усі файли репозиторію (індекс), для перевірки в CI. */     
+      16 -export function trackedFiles() {                               
+      17 -  const out = execFileSync("git", ["ls-files", "-z"], { encodin
+         -g: "utf8" });                                                  
+      18 -  return out.split("\0").filter(Boolean);                      
+      13 +// Діапазон для CI: `<base>..<head>`, обидва кінці — без крапок
+         + і пробілів.                                                   
+      14 +const RANGE = /^[^.\s]+\.\.[^.\s]+$/;                          
+      15 +                                                               
+      16 +/** Чи схожий аргумент на діапазон `<base>..<head>`. */        
+      17 +export const isRange = (value) => RANGE.test(value ?? "");     
+      18 +                                                               
+      19 +/** SHA комітів діапазону `<base>..<head>` від старого до новог
+         +о (коміти PR у CI). */                                         
+      20 +export function commitsIn(range) {                             
+      21 +  return git("rev-list", "--reverse", range).split("\n").filter
+         +(Boolean);                                                     
+      22  }
+      23 +                                                               
+      24 +/**                                                            
+      25 + * Файли, які коміт додав чи змінив (без видалених), відносно п
+         +ершого батька;                                                 
+      26 + * для першого коміту репозиторію — усі його файли. Merge-коміт
+         + порожній:                                                     
+      27 + * його зміни вже є в комітах, які він зливає.                 
+      28 + */                                                            
+      29 +export function commitFiles(sha) {                             
+      30 +  return nulList(                                              
+      31 +    git(                                                       
+      32 +      "diff-tree",                                             
+      33 +      "--root",                                                
+      34 +      "--no-commit-id",                                        
+      35 +      "--name-only",                                           
+      36 +      "-r",                                                    
+      37 +      "--diff-filter=ACMR",                                    
+      38 +      "-z",                                                    
+      39 +      sha,                                                     
+      40 +    ),                                                         
+      41 +  );                                                           
+      42 +}                                                              
+
+● Write(scripts\check-forbidden.js)
+  ⎿  Added 46 lines, removed 17 lines
+      1 -// Заборонені в репозиторії файли: `.env`, `*.db`, `*.sqlite`, `
+        -node_modules/` (standards/checks.md, № 3).                      
+      2 -// Без аргументів — файли коміту (pre-commit); `--all` — усі фай
+        -ли репозиторію (CI).                                            
+      3 -import { stagedFiles, trackedFiles } from "./git-staged.js";    
+      1 +// Заборонені файли: `.env`, `*.db`, `*.sqlite`, `node_modules/`
+        + (standards/checks.md, № 3).                                    
+      2 +// Hook pre-commit: без аргументів — файли коміту, що створюєтьс
+        +я.                                                              
+      3 +// CI: `--range <base>..<head>` — файли кожного коміту діапазону
+        + (коміти PR; spec, Т19):                                        
+      4 +// файл, доданий в одному коміті й видалений у наступному, лишає
+        +ться в історії.                                                 
+      5 +import { commitFiles, commitsIn, isRange, stagedFiles } from "./
+        +git-staged.js";                                                 
+      6 
+      7  function reason(file) {
+      8    const parts = file.split("/");
+     ...
+      14    return null;
+      15  }
+      16 
+      15 -const all = process.argv.slice(2).includes("--all");           
+      16 -const found = (all ? trackedFiles() : stagedFiles())           
+      17 -  .map((file) => [file, reason(file)])                         
+      18 -  .filter(([, r]) => r);                                       
+      17 +const forbidden = (files) =>                                   
+      18 +  files.map((file) => [file, reason(file)]).filter(([, r]) => r
+         +);                                                             
+      19 
+      20 -if (found.length > 0) {                                        
+      21 -  console.error(                                               
+      22 -    all                                                        
+      23 -      ? "У репозиторії заборонені файли (standards/checks.md, №
+         - 3):"                                                          
+      24 -      : "Коміт відхилено: заборонені файли (standards/checks.md
+         -, № 3):",                                                      
+      20 +const [first, range] = process.argv.slice(2);                  
+      21 +                                                               
+      22 +if (first === "--range") {                                     
+      23 +  if (!isRange(range)) {                                       
+      24 +    console.error(                                             
+      25 +      "Usage: node scripts/check-forbidden.js --range <base>..<
+         +head>",                                                        
+      26 +    );                                                         
+      27 +    process.exit(2);                                           
+      28 +  }                                                            
+      29 +  const shas = commitsIn(range);                               
+      30 +  const bad = shas.flatMap((sha) =>                            
+      31 +    forbidden(commitFiles(sha)).map(([file, r]) => [sha, file, 
+         +r]),                                                           
+      32    );
+      26 -  for (const [file, r] of found) console.error(`  ${file}  (${r
+         -})`);                                                          
+      27 -  console.error("Прибери їх з індексу: git rm --cached <файл>")
+         -;                                                              
+      28 -  process.exitCode = 1;                                        
+      29 -} else if (all) {                                              
+      30 -  console.log("Заборонених файлів у репозиторії немає.");      
+      33 +  if (bad.length > 0) {                                        
+      34 +    console.error("Коміти містять заборонені файли (standards/c
+         +hecks.md, № 3):");                                             
+      35 +    for (const [sha, file, r] of bad) {                        
+      36 +      console.error(`  ${sha.slice(0, 7)} ${file}  (${r})`);   
+      37 +    }                                                          
+      38 +    console.error(                                             
+      39 +      "Файл лишається в історії, навіть якщо пізніший коміт йог
+         +о видалив: перепиши коміти гілки без нього.",                  
+      40 +    );                                                         
+      41 +    process.exitCode = 1;                                      
+      42 +  } else {                                                     
+      43 +    console.log(                                               
+      44 +      `Заборонених файлів у ${shas.length} комітах ${range} нем
+         +ає.`,                                                          
+      45 +    );                                                         
+      46 +  }                                                            
+      47 +} else if (first) {                                            
+      48 +  console.error("Usage: node scripts/check-forbidden.js [--rang
+         +e <base>..<head>]");                                           
+      49 +  process.exit(2);                                             
+      50 +} else {                                                       
+      51 +  const found = forbidden(stagedFiles());                      
+      52 +  if (found.length > 0) {                                      
+      53 +    console.error(                                             
+      54 +      "Коміт відхилено: заборонені файли (standards/checks.md, 
+         +№ 3):",                                                        
+      55 +    );                                                         
+      56 +    for (const [file, r] of found) console.error(`  ${file}  ($
+         +{r})`);                                                        
+      57 +    console.error("Прибери їх з індексу: git rm --cached <файл>
+         +");                                                            
+      58 +    process.exitCode = 1;                                      
+      59 +  }                                                            
+      60  }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тепер звірка версії Node у npm run build. Логіку виношу в окремий модуль, щоб
+  її можна було протестувати.
+
+● Write(scripts\node-version.js)
+  ⎿  Wrote 22 lines to scripts\node-version.js
+       1 // Версія Node в образі збігається з `.node-version` (ADR 0024;
+         standards/checks.md, № 8).
+       2
+       3 // `FROM node:<версія>-slim` — базовий образ за ADR 0024; `AS <н
+         азва>` дозволено.
+       4 const FROM_NODE = /^FROM\s+node:(\S+?)-slim(?:\s+AS\s+\S+)?\s*$/
+         im;
+       5
+       6 /**
+       7  * Порівнює версію Node з Dockerfile з `.node-version`.
+     … +15 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Збірка ловить розбіжність, тож далі пишу тести для CI-скриптів: тимчасовий
+  git-репозиторій і запуск скриптів окремим процесом. · summary
+
+● Write(test\scripts\ci-checks.test.js)
+  ⎿  Wrote 128 lines to test\scripts\ci-checks.test.js
+       1 // Перевірки CI по комітах PR (spec, Т19; standards/checks.md, №
+          3–4): заборонені файли
+       2 // й повідомлення кожного коміту діапазону `<base>..<head>`. Скр
+         ипти запускаються окремим
+       3 // процесом у тимчасовому git-репозиторії, як у CI.
+       4 import assert from "node:assert/strict";
+       5 import { execFileSync, spawnSync } from "node:child_process";
+       6 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+         ;
+       7 import { tmpdir } from "node:os";
+     … +121 lines (ctrl+o to expand)
+
+● Write(test\scripts\node-version.test.js)
+  ⎿  Wrote 46 lines to test\scripts\node-version.test.js
+       1 // Збірка звіряє версію Node у Dockerfile з .node-version (ADR 0
+         024; standards/checks.md, № 8).
+       2 import assert from "node:assert/strict";
+       3 import { readFile } from "node:fs/promises";
+       4 import { describe, test } from "node:test";
+       5 import { nodeVersionMismatch } from "../../scripts/node-version.
+         js";
+       6
+       7 const root = new URL("../../", import.meta.url);
+       8
+     … +38 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+● Прибираю зайвий --no-verify із тестового репозиторію і оновлюю workflow.
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● README: команди CI, збірка, нова папка тестів.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Тепер ai/-файли: закриті питання — у «Вирішено», рішення — оновити.
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(ai\task-4-questions.md)
+  ⎿  Added 22 lines, removed 23 lines
+       1  # Завдання 4: питання й суперечності в документах
+       2 
+       3 -Кожен пункт: що не так → що зроблено (найпростіший варіант) → щ
+         -о треба вирішити. Документи (`spec.md`, `docs/`, `adr/`, `stand
+         -ards/`) агент не змінює.                                       
+       3 +Кожен пункт: що не так → що зроблено (найпростіший варіант) → щ
+         +о треба вирішити. Документи (`spec.md`, `docs/`, `adr/`, `stand
+         +ards/`) агент не змінює. Номери питань не змінюються, коли пита
+         +ння переходить у «Вирішено».                                   
+       4 
+       5  ## Відкрито
+       6 
+       7 -1. **ADR 0026: «поки будується індекс, запис у таблицю чекає» —
+         - насправді чекає весь процес.** `node:sqlite` синхронний: `CREA
+         -TE INDEX` і кожен пакет оновлення даних займають єдиний потік, 
+         -тож поки вони йдуть, сервер не відповідає взагалі, зокрема на `
+         -GET /health` і на читання.                                     
+       8 -   **Зроблено:** між файлами й між пакетами черга подій віддаєт
+         -ься запитам, тож блокування — на одну транзакцію, а не на весь 
+         -крок. На поточних розмірах це мілісекунди, як і пише ADR.      
+       9 -   **Вирішити:** чи уточнити наслідок в ADR 0026; на великій БД
+         - довгий індекс зупинить і відповіді на перевірки Render (окреми
+         -й потік чи процес для кроку — нове рішення).                   
+      10 -                                                               
+      11 -2. **Контракт файлу оновлення даних не описано в документах.** 
+         -ADR 0026 каже лише «ідемпотентне, невеликими транзакціями».    
+      12 -   **Зроблено:** файл повторюється окремими транзакціями, доки 
+         -змінює рядки, щонайбільше 1000 разів; далі — помилка в лозі ([`
+         -task-4-decisions.md`](task-4-decisions.md)).                   
+      13 -   **Вирішити:** чи записати це правило (і приклад пакетного `U
+         -PDATE … WHERE id IN (SELECT … LIMIT n)`) в ADR 0026 чи `docs/er
+         -.md`, щоб автор наступної міграції не шукав його в коді.       
+      14 -                                                               
+      15 -3. **`standards/checks.md`: «Файли hooks і CI лише викликають `
+         -npm run …`», а таблиця там же називає для CI `npm ci`, `npm aud
+         -it --omit=dev --audit-level=high` і `docker build`.**          
+      16 -   **Зроблено:** у workflow ці три команди викликаються напряму
+         -, як у таблиці; решта — через `npm run`.                       
+      17 -   **Вирішити:** уточнити принцип (наприклад, «логіка перевірок
+         - — у npm-скриптах; `npm ci`, `npm audit` і `docker build` — нап
+         -ряму») або завести для них npm-скрипти.                        
+      18 -                                                               
+      19 -4. **Заборонені файли в CI перевіряються лише в останньому стан
+         -і репозиторію.** `standards/checks.md`, № 3: «у CI — по всіх фа
+         -йлах репозиторію», а причина там же — «секрет в історії git лиш
+         -ається назавжди». Файл, доданий в одному коміті PR і видалений 
+         -у наступному, перевірка не бачить, хоча мердж-комітом він потра
+         -пить в історію `main`.                                         
+      20 -   **Зроблено:** `check:forbidden -- --all` перевіряє `git ls-f
+         -iles`, як написано.                                            
+      21 -   **Вирішити:** чи перевіряти файли кожного коміту PR (так сам
+         -о, як повідомлення).                                           
+      22 -                                                               
+       7  5. **`RENDER_GIT_COMMIT` у сервісі з Docker.** ADR 0025 каже, щ
+          о Render передає змінну в середовище сервісу; локально це не пе
+          ревірити.
+       8     **Зроблено:** код читає `RENDER_GIT_COMMIT`, без неї — `"unk
+          nown"`.
+       9     **Вирішити:** після першого деплою перевірити `curl https://
+          <стейдж>/version`. Якщо там `"unknown"` — змінна не доходить до
+           контейнера під час виконання, потрібне нове рішення (наприклад
+          , передати SHA в образ під час збирання).
+      10 
+      27 -6. **Версія Node у двох місцях (ADR 0024, «Погано»).** `.node-v
+         -ersion` і `FROM node:26.13.1-slim` у `Dockerfile` ніщо не звіря
+         -є.                                                             
+      28 -   **Зроблено:** нічого, крім коментаря в `Dockerfile` «міняти 
+         -разом».                                                        
+      29 -   **Вирішити:** чи додати в CI перевірку збігу (кілька рядків 
+         -на Node) — це нова перевірка для `standards/checks.md`.        
+      30 -                                                               
+      11  7. **DoD, п. 9, і Т20: показати, що CI справді блокує.** Потріб
+          ен PR з навмисно зламаною перевіркою, а пушити агенту заборонен
+          о.
+      32 -   **Зроблено:** кожна команда CI перевірена локально в чистому
+         - клоні; негативні випадки нових режимів скриптів (`--all`, `--r
+         -ange`) — у тимчасовому клоні, код 1.                           
+      12 +   **Зроблено:** кожна команда CI перевірена локально в чистому
+         + клоні; негативні випадки перевірок по комітах (`--range`) і зв
+         +ірки версії Node покрито тестами в `test/scripts/`.            
+      13     **Вирішити:** автору — PR з навмисно зламаною перевіркою (на
+          приклад, неформатований файл чи коміт «wip»), скріншот червоног
+          о `ci` і неактивної кнопки Merge.
+      14 
+      15 +8. **`standards/checks.md`, абзац про hooks, після `d3b2423` за
+         +кінчується крапкою з комою:** «… для яких npm-скриптів немає;».
+         + Зникла друга половина старого речення — «логіка перевірок напи
+         +сана на Node, щоб однаково працювати на Windows і Linux». Схоже
+         + на обірване редагування.                                      
+      16 +   **Зроблено:** нічого; логіка перевірок, як і раніше, — у Nod
+         +e-скриптах (`scripts/`).                                       
+      17 +   **Вирішити:** дописати речення в `standards/checks.md`.     
+      18 +                                                               
+      19  ## Вирішено
+      20 
+      37 -Немає.                                                         
+      21 +Питання 1–4 і 6 поставлено після першої версії; відповіді — у к
+         +омітах документів `083b73a` (ADR 0024, 0026), `5837f8a` (spec, 
+         +Т19), `d3b2423` (`standards/checks.md`).                       
+      22 +                                                               
+      23 +1. **ADR 0026: «поки будується індекс, запис у таблицю чекає» —
+         + насправді чекає весь процес** (`node:sqlite` синхронний).     
+      24 +   **Рішення:** ADR 0026, «Consequences»: поки будується індекс
+         + чи йде одна транзакція оновлення даних, сервер не відповідає н
+         +а жодні запити, зокрема `GET /health`; прийнятно на поточних ро
+         +змірах, на великій БД рішення переглядається. Код уже віддавав 
+         +чергу подій між файлами й пакетами — не змінювався.            
+      25 +                                                               
+      26 +2. **Контракт файлу оновлення даних не був описаний у документа
+         +х.**                                                           
+      27 +   **Рішення:** ADR 0026, «Decision Outcome»: файл за прогін зм
+         +інює обмежену кількість рядків (`LIMIT`), виконується окремими 
+         +транзакціями, доки щось змінює; між транзакціями сервер відпові
+         +дає; після 1000 повторів — помилка в лозі й перехід до наступно
+         +го файлу. Код уже так працював (`updateData`, ліміт 1000) — не 
+         +змінювався; тести Т27 перевіряють і пакети, і ліміт.           
+      28 +                                                               
+      29 +3. **`standards/checks.md`: CI «лише викликає `npm run …`», а т
+         +аблиця називала `npm ci`, `npm audit`, `docker build`.**       
+      30 +   **Рішення:** `standards/checks.md`: CI теж викликає лише `np
+         +m run …`, крім `npm ci`, `npm audit` і `docker build`, для яких
+         + npm-скриптів немає. Workflow уже так був написаний — не змінюв
+         +ався (див. питання 8 про обірване речення).                    
+      31 +                                                               
+      32 +4. **Заборонені файли в CI перевірялися лише в останньому стані
+         + репозиторію.**                                                
+      33 +   **Рішення:** spec, Т19, і `standards/checks.md`, № 3: у CI —
+         + по файлах кожного коміту PR. Код змінено: `check:forbidden -- 
+         +--range <base>..<head>` перевіряє файли, які додав чи змінив ко
+         +жен коміт діапазону (режим `--all` прибрано); workflow викликає
+         + його з тим самим діапазоном, що й перевірку повідомлень. Тест 
+         +— `test/scripts/ci-checks.test.js`: `.env`, доданий в одному ко
+         +міті й видалений у наступному, робить перевірку червоною.      
+      34 +                                                               
+      35 +6. **Версію Node в `.node-version` і `Dockerfile` ніщо не звіря
+         +ло.**                                                          
+      36 +   **Рішення:** ADR 0024 і `standards/checks.md`, № 8: розбіжні
+         +сть ловить `npm run build`. Код змінено: `scripts/build.js` зві
+         +ряє `FROM node:<версія>-slim` з `.node-version` (`scripts/node-
+         +version.js`). Тест — `test/scripts/node-version.test.js`.      
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Усе зелене (190 тестів). Комічу невеликими комітами.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Код приведено у відповідність до відповідей. Код змінився для питань 4 і 6,
+  для решти закритих питань документи описали те, що код уже робив. Додав 3
+  коміти, нічого не запушено.
+
+  Локально все проходить:
+  - лінт і форматування;
+  - npm run build;
+  - 190 тестів, покриття гілок 97,44%;
+  - docker build.
+
+  Обидві перевірки по комітах я також прогнав на цій гілці: 17 комітів, порушень
+  немає.
+
+  Що змінено
+
+  Заборонені файли в кожному коміті PR (питання 4; Т19, checks.md № 3) — коміт
+  eae6420
+  - check:forbidden -- --range <base>..<head> перевіряє файли, які кожен коміт
+    діапазону додав або змінив. Тепер ловиться і .env, доданий в одному коміті й
+    видалений у наступному. Попередній режим --all (перевірка лише останнього
+    стану) прибрав.
+  - Видалення файлу порушенням не вважається. Merge-коміт перевірка пропускає:
+    його зміни вже є в комітах діапазону.
+  - Діапазон і список комітів тепер спільні для обох перевірок CI, у
+    git-staged.js (scripts/git-staged.js).
+  - У ci.yml (.github/workflows/ci.yml) діапазон задано один раз на рівні job, з
+    нього працюють обидві перевірки.
+  - Тест ci-checks.test.js (test/scripts/ci-checks.test.js) створює тимчасовий
+    git-репозиторій і запускає скрипти окремим процесом. Перевіряє такі випадки:
+    - .env, видалений пізнішим комітом, робить CI червоним;
+    - файл БД і node_modules/ у коміті роблять CI червоним;
+    - чисті коміти дають код 0;
+    - неправильний діапазон дає код 2;
+    - коміт не за conventional commits робить CI червоним.
+
+  Версія Node у Dockerfile (питання 6; ADR 0024, checks.md № 8) — коміт 30dfb5d
+  - npm run build звіряє рядок FROM node:<версія>-slim з .node-version. Якщо
+    версії різні або такого рядка немає, збірка падає.
+  - Логіка лежить у node-version.js (scripts/node-version.js), тест —
+    node-version.test.js (test/scripts/node-version.test.js). Що збірка справді
+    падає при розбіжності, я перевірив вручну, тимчасово змінивши версію в
+    Dockerfile.
+
+  Документи — коміт 0abed49
+  - README: нова команда CI, звірка версії Node, папка test/scripts/.
+  - task-4-decisions.md (ai/task-4-decisions.md): як визначаються файли коміту і
+    як працює звірка версії.
+
+  Без змін у коді
+
+  - Питання 1 (синхронний SQLite блокує весь процес) і питання 2 (правила для
+    файлів оновлення даних): ADR 0026 тепер описує те, що код уже робить.
+  - Питання 3 (команди, які CI викликає напряму): workflow уже відповідав
+    уточненому checks.md.
+
+  Питання
+
+  Закриті питання 1–4 і 6 перенесено в «Вирішено» в task-4-questions.md
+  (ai/task-4-questions.md), номери збережено. Відкритими лишаються:
+  - 5 — чи дійде RENDER_GIT_COMMIT до контейнера. Перевір /version після першого
+    деплою.
+  - 7 — показати червоний ci на PR з навмисно зламаною перевіркою. Це робиш ти.
+  - 8 (нове) — у checks.md після d3b2423 абзац про hooks закінчується на «…для
+    яких npm-скриптів немає;». Зникла друга половина старого речення про те, що
+    логіка перевірок написана на Node. Схоже, речення обірвалося під час
+    редагування; я його не чіпав.
