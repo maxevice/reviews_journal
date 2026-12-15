@@ -94,7 +94,7 @@ const BATCHED_UPDATE = `
 `;
 
 describe("Т26: індекси після старту", () => {
-  test("Т26: міграції структури індексів не створюють; крок індексів будує обидва з docs/er.md, повтор нічого не ламає", async () => {
+  test("Т26: міграції структури індексів не створюють; крок індексів будує всі три з docs/er.md, повтор нічого не ламає", async () => {
     const db = structureOnly("indexes.sqlite");
     try {
       assert.deepEqual(indexes(db), []);
@@ -104,10 +104,12 @@ describe("Т26: індекси після старту", () => {
         done: [
           "0001-reviews-title-status.sql",
           "0002-review-aspects-aspect.sql",
+          "0003-ranking-aggregates-order.sql",
         ],
         failed: [],
       });
       assert.deepEqual(indexes(db), [
+        "ranking_aggregates_order",
         "review_aspects_aspect",
         "reviews_title_status",
       ]);
@@ -119,11 +121,19 @@ describe("Т26: індекси після старту", () => {
         "aspect",
         "review_id",
       ]);
+      assert.deepEqual(indexColumns(db, "ranking_aggregates_order"), [
+        "aspect",
+        "avg_score",
+        "name_key",
+        "year",
+        "title_id",
+      ]);
 
       // Наступний старт: IF NOT EXISTS — крок порожній і без помилок.
       const second = await asStartup(() => buildIndexes(db));
       assert.deepEqual(second.result.failed, []);
       assert.deepEqual(indexes(db), [
+        "ranking_aggregates_order",
         "review_aspects_aspect",
         "reviews_title_status",
       ]);
@@ -142,10 +152,16 @@ describe("Т26: індекси після старту", () => {
     try {
       const { result, lines } = await asStartup(() => buildIndexes(database));
       assert.deepEqual(result, {
-        done: ["0002-review-aspects-aspect.sql"],
+        done: [
+          "0002-review-aspects-aspect.sql",
+          "0003-ranking-aggregates-order.sql",
+        ],
         failed: ["0001-reviews-title-status.sql"],
       });
-      assert.deepEqual(indexes(database), ["review_aspects_aspect"]);
+      assert.deepEqual(indexes(database), [
+        "ranking_aggregates_order",
+        "review_aspects_aspect",
+      ]);
 
       const errors = lines.filter((l) => l.level === "error");
       assert.equal(errors.length, 1);

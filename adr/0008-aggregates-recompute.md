@@ -1,6 +1,6 @@
 # 0008. Перерахунок агрегатів і профілю смаку
 
-- Status: Accepted (рішення «good enough»; перегляд після вимірів продуктивності)
+- Status: Accepted для профілю смаку; для списку за аспектом - Superseded by [0028](0028-ranking-aggregates.md)
 - Date: 2026-11-23
 - Пов'язане: [0005](0005-database-sqlite.md)
 

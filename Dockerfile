@@ -5,7 +5,10 @@ FROM node:26.13.1-slim
 WORKDIR /app
 
 # Лише залежності виконання; install-скрипти вимкнено, як у .npmrc (ADR 0007).
+# Бібліотека rankings — пакет npm workspaces (ADR 0029): без packages/ `npm ci` її не встановить.
+# Node виконує її .ts без збірки (ADR 0031).
 COPY package.json package-lock.json ./
+COPY packages/ packages/
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY src/ src/

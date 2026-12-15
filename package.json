@@ -18,21 +18,33 @@
     "check:forbidden": "node scripts/check-forbidden.js",
     "check:commit-msg": "node scripts/check-commit-msg.js",
     "test:smoke": "node --test test/e2e/smoke.test.js",
-    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=\"src/modules/taste/**\" --test-coverage-branches=100 \"test/unit/**/*.test.js\"",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=\"src/modules/taste/**\" --test-coverage-branches=100 \"test/unit/**/*.test.js\" \"packages/*/test/**/*.test.js\"",
     "test:integration": "node --test \"test/integration/**/*.test.js\"",
     "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
-    "test:all": "npm run test:unit && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-branches=96 \"test/**/*.test.js\"",
+    "test:all": "npm run test:unit && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"packages/rankings/src/**\" --test-coverage-branches=96 \"test/**/*.test.js\" \"packages/*/test/**/*.test.js\"",
     "test": "npm run test:all",
     "mutation": "stryker run",
+    "load:data": "node scripts/perf/data.js",
+    "load": "node scripts/perf/load.js",
+    "profile": "node scripts/perf/profile.js",
+    "explain": "node scripts/perf/explain.js",
+    "perf:compare": "node scripts/perf/compare.js",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@reviews-journal/rankings": "0.1.0",
     "fastify": "5.12.7"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
+    "autocannon": "9.0.0",
     "eslint": "10.13.0",
-    "prettier": "3.9.10"
-  }
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

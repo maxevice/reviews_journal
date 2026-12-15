@@ -1,6 +1,7 @@
-// Межі модулів — docs/architecture.md, ADR 0003, 0004.
+// Межі модулів — docs/architecture.md, ADR 0003, 0004; межі бібліотеки rankings — ADR 0029, 0031.
 // Кожен модуль імпортує інші лише через їхній публічний вхід (index.js)
 // і лише в дозволеному напрямі; `shared` доступний усім і не імпортує жоден модуль.
+import tseslint from "typescript-eslint";
 
 const MODULES = [
   "users",
@@ -17,7 +18,8 @@ const DEPENDS_ON = {
   users: [],
   catalog: [],
   reviews: ["catalog", "users"],
-  rankings: ["reviews"],
+  // `rankings` і `reviews` не імпортують один одного: їх з'єднує src/app.js (ADR 0030).
+  rankings: [],
   taste: ["reviews"],
   pages: ["catalog", "users", "reviews", "rankings", "taste"],
   shared: [],
@@ -71,6 +73,15 @@ const SQLITE_IMPORT = {
     "`node:sqlite` імпортують лише репозиторії й `shared/db` (docs/architecture.md, ADR 0013).",
 };
 
+// Бібліотеку rankings імпортують лише src/app.js і модуль `rankings`; `reviews` отримує
+// її функцію параметром фабрики (docs/architecture.md, ADR 0030).
+const RANKINGS_LIBRARY = "@reviews-journal/rankings";
+const LIBRARY_IMPORT = {
+  name: RANKINGS_LIBRARY,
+  message:
+    "Бібліотеку rankings імпортують лише src/app.js і модуль `rankings` (docs/architecture.md, ADR 0030).",
+};
+
 function rulesForModule(name) {
   const allowed = name === "shared" ? [] : [...DEPENDS_ON[name], "shared"];
   const forbidden = MODULES.filter((m) => m !== name && !allowed.includes(m));
@@ -93,7 +104,7 @@ function rulesForModule(name) {
       "Модуль не імпортує `src/app.js` чи `src/server.js` (docs/architecture.md).",
   });
 
-  const paths = [];
+  const paths = name === "rankings" ? [] : [LIBRARY_IMPORT];
   if (name === "taste") {
     patterns.push({
       regex: `^(\\.\\./)+shared/index\\.js$`,
@@ -135,6 +146,32 @@ function rulesForModule(name) {
 export default [
   // Згенероване Stryker (ADR 0022): звіти й пісочниця з копією проєкту.
   { ignores: ["reports/", ".stryker-tmp/"] },
+  // TypeScript — лише в бібліотеці rankings (ADR 0031); типи перевіряє `tsc` у `npm run build`.
+  {
+    files: ["**/*.ts"],
+    languageOptions: { parser: tseslint.parser, sourceType: "module" },
+    plugins: { "@typescript-eslint": tseslint.plugin },
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    rules: { "@typescript-eslint/no-unused-vars": "error" },
+  },
+  // Бібліотека імпортує лише власні файли: ні `node:`, ні src/, ні інших пакетів (ADR 0029).
+  {
+    files: ["packages/rankings/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\./[\\w-]+(/[\\w-]+)*\\.ts$)",
+              message:
+                "Бібліотека rankings імпортує лише власні файли (`./<файл>.ts`): ні `node:`, ні src/, ні інших пакетів (ADR 0029).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["**/*.js"],
     languageOptions: {

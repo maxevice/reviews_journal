@@ -51,8 +51,11 @@ describe("Т9: БД на файлі", () => {
     const file = temp.file("new.sqlite");
     session(file, (db) => {
       assert.equal(pragma(db, "user_version"), 0);
-      assert.deepEqual(migrateDatabase(db), ["0001-init.sql"]);
-      assert.equal(pragma(db, "user_version"), 1);
+      assert.deepEqual(migrateDatabase(db), [
+        "0001-init.sql",
+        "0002-ranking-aggregates.sql",
+      ]);
+      assert.equal(pragma(db, "user_version"), 2);
       const aspects = db
         .prepare(
           "SELECT applies_to, COUNT(*) AS n FROM aspects GROUP BY applies_to",
@@ -78,7 +81,7 @@ describe("Т9: БД на файлі", () => {
     });
     session(file, (db) => {
       assert.deepEqual(migrateDatabase(db), []);
-      assert.equal(pragma(db, "user_version"), 1);
+      assert.equal(pragma(db, "user_version"), 2);
       assert.deepEqual(tables(db), schema);
       assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aspects").get().n, 13);
       assert.deepEqual(
@@ -100,7 +103,7 @@ describe("Т9: БД на файлі", () => {
     session(file, (db) => {
       assert.throws(
         () => migrateDatabase(db),
-        /Database schema version 99 is newer than the code \(1\)/,
+        /Database schema version 99 is newer than the code \(2\)/,
       );
       assert.equal(pragma(db, "user_version"), 99);
     });
@@ -148,6 +151,7 @@ describe("Т9: БД на файлі", () => {
       assert.equal(pragma(db, "journal_mode"), "wal");
       assert.equal(pragma(db, "synchronous"), 1); // NORMAL
       assert.equal(pragma(db, "busy_timeout"), 5000);
+      assert.equal(pragma(db, "cache_size"), -65536); // 64 МБ, ADR 0028
     });
     const db = openDatabase(temp.file("timeout.sqlite"), { busyTimeoutMs: 50 });
     try {

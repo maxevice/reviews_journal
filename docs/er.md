@@ -17,17 +17,18 @@ erDiagram
 
 ## Таблиці за модулями
 
-| Модуль  | Таблиці                                                 |
-| ------- | ------------------------------------------------------- |
-| users   | `users`, `sessions`                                     |
-| catalog | `titles`, `genres`, `title_genres`                      |
-| reviews | `review_titles`, `reviews`, `review_aspects`, `aspects` |
+| Модуль   | Таблиці                                                 |
+| -------- | ------------------------------------------------------- |
+| users    | `users`, `sessions`                                     |
+| catalog  | `titles`, `genres`, `title_genres`                      |
+| reviews  | `review_titles`, `reviews`, `review_aspects`, `aspects` |
+| rankings | `ranking_aggregates`                                    |
 
-SQL до таблиць модуля пише лише репозиторій цього модуля. Іншим модулям потрібні дані надає публічний вхід модуля (ADR 0003), зокрема агрегати для rankings і taste дає reviews.
+SQL до таблиць модуля пише лише репозиторій цього модуля. Іншим модулям потрібні дані надає публічний вхід модуля (ADR 0003), зокрема дані для профілю смаку дає reviews. Агрегати списку за аспектом зберігає rankings; змінює їх бібліотека rankings через порт у транзакції reviews ([ADR 0030](../adr/0030-rankings-dependency-injection.md)).
 
 ## Схема
 
-Кожне з'єднання вмикає `PRAGMA foreign_keys = ON` (без неї не працюють зовнішні ключі й каскадне видалення), `journal_mode = WAL`, `synchronous = NORMAL` і `busy_timeout = 5000` мс.
+Кожне з'єднання вмикає `PRAGMA foreign_keys = ON` (без неї не працюють зовнішні ключі й каскадне видалення), `journal_mode = WAL`, `synchronous = NORMAL`, `busy_timeout = 5000` мс і `cache_size = -65536` (кеш сторінок 64 МБ, [ADR 0028](../adr/0028-ranking-aggregates.md)).
 
 ```sql
 -- users
@@ -121,6 +122,21 @@ CREATE TABLE review_aspects (
   comment   TEXT,
   PRIMARY KEY (review_id, aspect)
 );
+
+-- rankings
+CREATE TABLE ranking_aggregates (           -- агрегати списку за аспектом, ADR 0028
+  aspect     TEXT    NOT NULL REFERENCES aspects(key),
+  title_id   INTEGER NOT NULL REFERENCES review_titles(title_id),
+  ratings    INTEGER NOT NULL CHECK (ratings > 0), -- кількість оцінок; рядок з 0 видаляється
+  score_sum  INTEGER NOT NULL,             -- сума оцінок, шкала 2–20
+  avg_score  REAL    NOT NULL,             -- score_sum / ratings
+  name       TEXT    NOT NULL,             -- копія полів тайтлу для відповіді й порядку, ADR 0009
+  name_key   TEXT    NOT NULL,             -- назва в нижньому регістрі (toLowerCase), для порядку
+  year       INTEGER,
+  type       TEXT    NOT NULL,
+  poster_url TEXT,
+  PRIMARY KEY (aspect, title_id)
+);
 ```
 
 ## Правила поза схемою
@@ -135,7 +151,8 @@ CREATE TABLE review_aspects (
 
 ```sql
 CREATE INDEX IF NOT EXISTS reviews_title_status  ON reviews (title_id, status);         -- сторінка тайтлу
-CREATE INDEX IF NOT EXISTS review_aspects_aspect ON review_aspects (aspect, review_id); -- список за аспектом
+CREATE INDEX IF NOT EXISTS review_aspects_aspect ON review_aspects (aspect, review_id); -- перерахунок агрегатів (оновлення даних)
+CREATE INDEX IF NOT EXISTS ranking_aggregates_order ON ranking_aggregates (aspect, avg_score DESC, name_key, year, title_id); -- список за аспектом
 ```
 
 ## Ключові запити
@@ -149,15 +166,17 @@ CREATE INDEX IF NOT EXISTS review_aspects_aspect ON review_aspects (aspect, revi
 | 1. Вхід / вихід       | `SELECT` користувача, `INSERT sessions` / `DELETE sessions`                                                                                                                                                     | 2 / 1           |
 | 2. Додати тайтл       | наявний тайтл за `(source, external_id)`; якщо його немає — транзакція в catalog: `INSERT titles … ON CONFLICT DO NOTHING`, `SELECT id`, `INSERT genres`, `INSERT title_genres`; тайтл із жанрами для відповіді | 6 (наявний — 1) |
 | 3. Чернетка           | тайтл через catalog; транзакція в reviews: `INSERT review_titles … ON CONFLICT DO NOTHING`, `INSERT reviews` (UNIQUE → 409), `INSERT review_aspects`; рев'ю й аспекти для відповіді                             | 6               |
-| 4. Публікація         | умовний `UPDATE`; рев'ю й аспекти для відповіді (і для вибору 403 / 404 / 400, якщо `UPDATE` нічого не змінив)                                                                                                  | 3               |
-| 5. Редагування        | рев'ю (перевірка 403 / 404); транзакція: `UPDATE reviews` + upsert аспектів; рев'ю й аспекти для відповіді                                                                                                      | 5               |
-| 6. Видалення          | `DELETE … WHERE id = ? AND author_id = ?`, аспекти каскадом                                                                                                                                                     | 1               |
+| 4. Публікація         | умовний `UPDATE`; рев'ю й аспекти для відповіді (і для вибору 403 / 404 / 400, якщо `UPDATE` нічого не змінив); агрегати - див. нижче                                                                           | 3 + агрегати    |
+| 5. Редагування        | рев'ю (перевірка 403 / 404); транзакція: `UPDATE reviews` + upsert аспектів; рев'ю й аспекти для відповіді; агрегати, якщо рев'ю опубліковане                                                                   | 5 + агрегати    |
+| 6. Видалення          | `DELETE … WHERE id = ? AND author_id = ?`, аспекти каскадом; агрегати, якщо рев'ю було опубліковане                                                                                                             | 1 + агрегати    |
 | 7. Сторінка тайтлу    | тайтл із жанрами; опубліковані рев'ю тайтлу; їхні аспекти через `IN (…)`                                                                                                                                        | 3               |
-| 8. Список за аспектом | агрегат + `COUNT` для пагінації                                                                                                                                                                                 | 2               |
+| 8. Список за аспектом | сторінка з `ranking_aggregates` за індексом + `COUNT` для пагінації                                                                                                                                             | 2               |
 | 9. Профіль            | користувач; опубліковані рев'ю з `review_titles`; дані для профілю смаку                                                                                                                                        | 3               |
 
 Кількість заміряно на етапі B лічильником запитів у тестах. Вона не залежить від кількості аспектів, жанрів чи рев'ю: аспекти й жанри вставляються одним запитом, списки читаються одним запитом із `IN (…)`.
-Кожна транзакція не виходить за межі одного модуля: рев'ю створюється лише для тайтлу, що вже є в каталозі.
+Кожна транзакція не виходить за межі одного модуля: рев'ю створюється лише для тайтлу, що вже є в каталозі. Виняток - агрегати списку за аспектом ([ADR 0030](../adr/0030-rankings-dependency-injection.md)).
+
+**Агрегати** (публікація, редагування й видалення опублікованого рев'ю) - у тій самій транзакції: опубліковані оцінки аспектів рев'ю до зміни, потім сховище видаляє пари, у яких не лишилось оцінок, оновлює наявні й вставляє нові - лише потрібні з цих кроків. До 4 запитів, незалежно від кількості аспектів. Одним upsert не обійтись: `CHECK (ratings > 0)` перевіряється ще до `DO UPDATE`.
 
 ### Публікація
 
@@ -170,6 +189,20 @@ WHERE id = ? AND author_id = ? AND status = 'draft' AND score IS NOT NULL;
 ```
 
 ### Список за аспектом
+
+Сторінка читає `ranking_aggregates` за індексом `ranking_aggregates_order`, `total` - за первинним ключем:
+
+```sql
+SELECT title_id, name, year, type, poster_url, avg_score, ratings
+FROM ranking_aggregates
+WHERE aspect = ?
+ORDER BY avg_score DESC, name_key, year, title_id
+LIMIT ? OFFSET ?;
+
+SELECT COUNT(*) AS total FROM ranking_aggregates WHERE aspect = ?;
+```
+
+Перерахунок з оцінок - еталон для тесту узгодженості (Т37) і для заповнення таблиці на наявних даних (міграція, що створює таблицю, [ADR 0028](../adr/0028-ranking-aggregates.md)):
 
 ```sql
 SELECT rt.title_id, rt.name, rt.year, rt.type, rt.poster_url,

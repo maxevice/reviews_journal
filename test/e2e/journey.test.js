@@ -60,7 +60,7 @@ describe("Т10: E2E", () => {
       });
       assert.deepEqual(
         migrationsLogged(first).map((l) => l.migrations),
-        [["0001-init.sql"]],
+        [["0001-init.sql", "0002-ranking-aggregates.sql"]],
       );
 
       // Сценарій 1: акаунт.
@@ -259,7 +259,7 @@ describe("Т10: E2E", () => {
 
     const db = new DatabaseSync(file);
     try {
-      assert.equal(db.prepare("PRAGMA user_version").get().user_version, 1);
+      assert.equal(db.prepare("PRAGMA user_version").get().user_version, 2);
     } finally {
       db.close();
     }
