@@ -8,7 +8,7 @@
 
 ## Статус
 
-Завдання 5, частина Б: список за аспектом читає збережені агрегати (таблиця `ranking_aggregates`), які змінюються в тій самій транзакції, що й рев'ю ([ADR 0028](adr/0028-ranking-aggregates.md)). Логіка й контракт списку — бібліотека [`packages/rankings/`](packages/rankings/) на TypeScript без збірки: залежності (сховище агрегатів, довідник аспектів) отримує портами через фабрику ([ADR 0029](adr/0029-rankings-library-boundary.md), [0030](adr/0030-rankings-dependency-injection.md), [0031](adr/0031-typescript-for-library.md)). Повторний вимір — [`perf/after/`](perf/after/), порівняння з базовою лінією — [`perf/after/compare.md`](perf/after/compare.md): Н1 6,1 → 322,7 запиту/с (поріг ≥ 150 виконано), p99 списку в Н4 11,1 с → 76,8 мс (поріг ≤ 50 мс **не виконано**, причина й варіанти — [`ai/task-5-questions.md`](ai/task-5-questions.md), питання 13).
+Завдання 5, частина Б: список за аспектом читає збережені агрегати (таблиця `ranking_aggregates`), які змінюються в тій самій транзакції, що й рев'ю ([ADR 0028](adr/0028-ranking-aggregates.md)). Логіка й контракт списку — бібліотека [`packages/rankings/`](packages/rankings/) на TypeScript без збірки: залежності (сховище агрегатів, довідник аспектів) отримує портами через фабрику ([ADR 0029](adr/0029-rankings-library-boundary.md), [0030](adr/0030-rankings-dependency-injection.md), [0031](adr/0031-typescript-for-library.md)). Повторний вимір — [`perf/after/`](perf/after/), порівняння з базовою лінією — [`perf/after/compare.md`](perf/after/compare.md): Н1 6,1 → 328,1 запиту/с (поріг ≥ 150), p99 списку в Н4 11,1 с → 47,9 мс (поріг ≤ 50 мс); обидва пороги виконано. Кеш сторінок SQLite — 64 МБ; агрегати для наявних рев'ю один раз заповнює міграція, що створює таблицю ([ADR 0028](adr/0028-ranking-aggregates.md)).
 
 Завдання 5, частина А: відтворюваний вимір під навантаженням — дані для виміру, сценарії Н1–Н4, звіт з перцентилями й розкидом, ресурси сервера, CPU-профіль і плани запитів ([ADR 0027](adr/0027-load-testing-and-profiling.md)); базова лінія — [`perf/baseline/`](perf/baseline/), див. [нижче](#виміри-продуктивності). Код застосунку (`src/`) не змінювався.
 
@@ -75,7 +75,7 @@ curl http://127.0.0.1:3000/api/users/alice
 
 Порядок старту ([ADR 0026](adr/0026-zero-downtime-migrations.md)):
 
-1. міграції структури — нумеровані файли [`migrations/*.sql`](migrations/), лише ті, що ще не застосовані;
+1. міграції структури — нумеровані файли [`migrations/*.sql`](migrations/), лише ті, що ще не застосовані; `0002` створює таблицю агрегатів списку за аспектом і один раз заповнює її з наявних рев'ю, тож на великій БД перший старт нової версії довший ([ADR 0028](adr/0028-ranking-aggregates.md));
 2. сервер приймає запити;
 3. індекси — [`migrations/indexes/`](migrations/indexes/), лише `CREATE INDEX IF NOT EXISTS`, на кожному старті;
 4. оновлення даних — [`migrations/data/`](migrations/data/), на кожному старті; кожен файл ідемпотентний і змінює невеликий пакет рядків, а застосунок повторює його окремими транзакціями, доки пакет щось змінює (не більше 1000 разів).
@@ -146,7 +146,7 @@ node --test --test-name-pattern="Т4:" "test/**/*.test.js"
 Скрипти — [`scripts/perf/`](scripts/perf/), рішення — [ADR 0027](adr/0027-load-testing-and-profiling.md) і [`ai/task-5-decisions.md`](ai/task-5-decisions.md). Усе запускається на тій самій машині, що й сервер; числа порівнюються лише між прогонами на одній машині.
 
 ```sh
-npm run load:data                                  # БД для виміру з агрегатами, ~3,5 хв
+npm run load:data                                  # БД для виміру з агрегатами, ~2 хв
 npm run load                                       # Н1–Н4, звіт у perf/load.md і perf/load.json, ~20 хв
 npm run load -- --scenario read                    # один сценарій: read, author, mixed, endpoints
 npm run profile -- --scenario endpoints            # CPU-профіль і топ 15 функцій за власним часом
